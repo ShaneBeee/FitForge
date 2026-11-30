@@ -481,7 +481,7 @@
 				LD_RUNPATH_SEARCH_PATHS = "@executable_path/Frameworks";
 				"LD_RUNPATH_SEARCH_PATHS[sdk=macosx*]" = "@executable_path/../Frameworks";
 				MARKETING_VERSION = 1.0;
-				PRODUCT_BUNDLE_IDENTIFIER = com.shanebolenbackpersonalteam.FitForge;
+				PRODUCT_BUNDLE_IDENTIFIER = ca.shanebee.FitForge;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				REGISTER_APP_GROUPS = YES;
 				SDKROOT = auto;
@@ -528,7 +528,7 @@
 				LD_RUNPATH_SEARCH_PATHS = "@executable_path/Frameworks";
 				"LD_RUNPATH_SEARCH_PATHS[sdk=macosx*]" = "@executable_path/../Frameworks";
 				MARKETING_VERSION = 1.0;
-				PRODUCT_BUNDLE_IDENTIFIER = com.shanebolenbackpersonalteam.FitForge;
+				PRODUCT_BUNDLE_IDENTIFIER = ca.shanebee.FitForge;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				REGISTER_APP_GROUPS = YES;
 				SDKROOT = auto;
@@ -562,7 +562,7 @@
 					"@executable_path/../../Frameworks",
 				);
 				MARKETING_VERSION = 1.0;
-				PRODUCT_BUNDLE_IDENTIFIER = com.shanebolenbackpersonalteam.FitForge.FitForgeWidgets;
+				PRODUCT_BUNDLE_IDENTIFIER = ca.shanebee.FitForge.FitForgeWidgets;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SDKROOT = iphoneos;
 				SKIP_INSTALL = YES;
@@ -593,7 +593,7 @@
 					"@executable_path/../../Frameworks",
 				);
 				MARKETING_VERSION = 1.0;
-				PRODUCT_BUNDLE_IDENTIFIER = com.shanebolenbackpersonalteam.FitForge.FitForgeWidgets;
+				PRODUCT_BUNDLE_IDENTIFIER = ca.shanebee.FitForge.FitForgeWidgets;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SDKROOT = iphoneos;
 				SKIP_INSTALL = YES;
@@ -624,13 +624,13 @@
 				INFOPLIST_KEY_NSHealthShareUsageDescription = "FitForge reads your heart rate and calories during workouts.";
 				INFOPLIST_KEY_NSHealthUpdateUsageDescription = "FitForge saves your workouts to Apple Health.";
 				INFOPLIST_KEY_UISupportedInterfaceOrientations = "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown";
-				INFOPLIST_KEY_WKCompanionAppBundleIdentifier = com.shanebolenbackpersonalteam.FitForge;
+				INFOPLIST_KEY_WKCompanionAppBundleIdentifier = ca.shanebee.FitForge;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
 				MARKETING_VERSION = 1.0;
-				PRODUCT_BUNDLE_IDENTIFIER = com.shanebolenbackpersonalteam.FitForge.watchkitapp;
+				PRODUCT_BUNDLE_IDENTIFIER = ca.shanebee.FitForge.watchapp;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SDKROOT = watchos;
 				SKIP_INSTALL = YES;
@@ -662,13 +662,13 @@
 				INFOPLIST_KEY_NSHealthShareUsageDescription = "FitForge reads your heart rate and calories during workouts.";
 				INFOPLIST_KEY_NSHealthUpdateUsageDescription = "FitForge saves your workouts to Apple Health.";
 				INFOPLIST_KEY_UISupportedInterfaceOrientations = "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown";
-				INFOPLIST_KEY_WKCompanionAppBundleIdentifier = com.shanebolenbackpersonalteam.FitForge;
+				INFOPLIST_KEY_WKCompanionAppBundleIdentifier = ca.shanebee.FitForge;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
 				MARKETING_VERSION = 1.0;
-				PRODUCT_BUNDLE_IDENTIFIER = com.shanebolenbackpersonalteam.FitForge.watchkitapp;
+				PRODUCT_BUNDLE_IDENTIFIER = ca.shanebee.FitForge.watchapp;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SDKROOT = watchos;
 				SKIP_INSTALL = YES;
