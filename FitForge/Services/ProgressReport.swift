@@ -59,6 +59,8 @@ struct ProgressReportInput {
     let includeEarlierHistory: Bool
     /// Anything else the reader should know (e.g. "Started creatine Nov 12").
     let notes: String
+    /// Other workouts and everyday activity from Apple Health (nil when left out).
+    var activity: HealthKitManager.ActivityData? = nil
 }
 
 /// Builds the "Progress report" PDF: goals, body, consistency, workouts and strength progress,
@@ -79,14 +81,22 @@ enum ProgressReport {
         return url
     }
 
-    static let aiPrompt = """
-        I'm sharing a progress report from FitForge, the home-workout app I use. Please review it and tell me:
+    static let aiPrompt = prompt(includesActivity: false)
+
+    /// The ready-made question at the top of the report.
+    static func prompt(includesActivity: Bool) -> String {
+        let activity = includesActivity
+            ? " It also includes my other activity from Apple Health (walks, runs, daily steps and active calories, resting heart rate and cardio fitness)."
+            : ""
+        return """
+        I'm sharing a progress report from FitForge, the home-workout app I use.\(activity) Please review it and tell me:
         1. How am I doing toward my goals?
         2. Is my rate of progress realistic and healthy?
         3. Am I training hard enough and consistently enough?
         4. What should I change or focus on next?
         Be honest and specific, and point to the numbers in the report.
         """
+    }
 
     // MARK: - Report
 
@@ -104,7 +114,7 @@ enum ProgressReport {
 
         var blocks: [Block] = [
             .title("FitForge Progress Report", subtitle: subtitle.joined(separator: " · ")),
-            .box(aiPrompt),
+            .box(prompt(includesActivity: input.activity != nil)),
         ]
         let notes = input.notes.trimmingCharacters(in: .whitespacesAndNewlines)
         if !notes.isEmpty {
@@ -120,13 +130,24 @@ enum ProgressReport {
         blocks += measurementsSection(input, start: start)
         blocks += consistencySection(input, start: start)
         blocks += strengthSection(input, start: start)
+        if let activity = input.activity {
+            blocks += activitySection(activity, start: start)
+        }
         blocks.append(.heading("About this data"))
-        blocks.append(.note("""
+        var about = """
             Weight and body fat come from Apple Health (a smart scale). Smart scale body composition numbers \
             (muscle, water, visceral fat and so on) are estimates and can swing with hydration. Reps are what I \
             entered after each set; FitForge suggests heavier weights when every set reaches the top of its rep range. \
             Effort is my own 1–10 rating after each workout. Workouts are home workouts with the equipment listed above.
-            """))
+            """
+        if input.activity != nil {
+            about += """
+                 Everyday activity comes from Apple Health (mostly my Apple Watch and iPhone). Daily active calories \
+                include my FitForge workouts. Days I didn't wear the Watch show lower numbers or none. \
+                I don't track what I eat, so the report has no calories-in figures.
+                """
+        }
+        blocks.append(.note(about))
         return blocks
     }
 
@@ -521,6 +542,140 @@ enum ProgressReport {
             blocks.append(.paragraph("Outgrown (top of the rep range with my heaviest weight two workouts in a row, so I'm doing slow 3-second lowering until I get heavier weights): \(list)."))
         }
         return blocks
+    }
+
+    // MARK: - Other activity (Apple Health)
+
+    private static func activitySection(_ activity: HealthKitManager.ActivityData, start: Date) -> [Block] {
+        let calendar = Calendar.current
+        var blocks: [Block] = [.heading("Other activity (from Apple Health)")]
+
+        // Other workouts
+        let workouts = activity.workouts.filter { $0.start >= start }
+        if workouts.isEmpty {
+            blocks.append(.paragraph("No other workouts (walks, runs and so on) were recorded in this period."))
+        } else {
+            let byType = Dictionary(grouping: workouts, by: \.name)
+            let typeRows = byType.keys.sorted { (byType[$0]?.count ?? 0) > (byType[$1]?.count ?? 0) }.map { name -> [String] in
+                let list = byType[name] ?? []
+                let minutes = list.reduce(0) { $0 + $1.minutes }
+                let km = list.compactMap(\.distanceKm).reduce(0, +)
+                return [name, "\(list.count)", duration(minutes), km > 0 ? num(km) : "—"]
+            }
+            blocks.append(.paragraph("\(workouts.count) other workout\(workouts.count == 1 ? "" : "s") in this period, besides FitForge:"))
+            blocks.append(.table(Table(
+                headers: ["Type", "Workouts", "Total time", "Total km"],
+                widths: [1.4, 0.8, 1, 0.8],
+                rows: typeRows,
+                rightAligned: [1, 2, 3]
+            )))
+
+            let shown = workouts.suffix(40)
+            if workouts.count > shown.count {
+                blocks.append(.note("The \(shown.count) most recent:"))
+            }
+            blocks.append(.table(Table(
+                headers: ["Date", "Type", "Min", "Cal", "Km"],
+                widths: [1.3, 1.3, 0.6, 0.6, 0.6],
+                rows: shown.map { workout in
+                    [day(workout.start), workout.name, whole(workout.minutes),
+                     workout.calories.map(whole) ?? "—", workout.distanceKm.map { num($0) } ?? "—"]
+                },
+                rightAligned: [2, 3, 4]
+            )))
+        }
+
+        // Week by week: daily averages
+        let days = activity.days.filter { $0.day >= calendar.startOfDay(for: start) }
+        func average(_ values: [Double]) -> Double? {
+            values.isEmpty ? nil : values.reduce(0, +) / Double(values.count)
+        }
+
+        struct Week {
+            let start: Date
+            let calories: Double?
+            let steps: Double?
+            let exercise: Double?
+            let ringsClosed: Int
+            let ringDays: Int
+            let resting: Double?
+            let cardio: Double?
+        }
+        var weeks: [Week] = []
+        var weekStart = calendar.dateInterval(of: .weekOfYear, for: start)?.start ?? start
+        while weekStart <= .now {
+            guard let weekEnd = calendar.date(byAdding: .day, value: 7, to: weekStart) else { break }
+            let inWeek = days.filter { $0.day >= weekStart && $0.day < weekEnd }
+            let rings = inWeek.compactMap(\.closedMoveRing)
+            let week = Week(
+                start: weekStart,
+                calories: average(inWeek.compactMap(\.activeCalories)),
+                steps: average(inWeek.compactMap(\.steps)),
+                exercise: average(inWeek.compactMap(\.exerciseMinutes)),
+                ringsClosed: rings.filter { $0 }.count,
+                ringDays: rings.count,
+                resting: average(inWeek.compactMap(\.restingHeartRate)),
+                cardio: average(inWeek.compactMap(\.cardioFitness))
+            )
+            if week.calories != nil || week.steps != nil || week.resting != nil || week.ringDays > 0 {
+                weeks.append(week)
+            }
+            weekStart = weekEnd
+        }
+
+        guard !weeks.isEmpty else {
+            blocks.append(.paragraph("No daily activity data (steps, active calories) found in Apple Health for this period."))
+            return blocks
+        }
+
+        // Trends worth calling out
+        var trends: [String] = []
+        let restingWeeks = weeks.filter { $0.resting != nil }
+        if let first = restingWeeks.first?.resting, let last = restingWeeks.last?.resting, restingWeeks.count > 1 {
+            trends.append("Resting heart rate went from about \(whole(first)) to \(whole(last)) bpm (weekly averages).")
+        }
+        let cardioReadings = days.compactMap { day in day.cardioFitness.map { (day.day, $0) } }
+        if let first = cardioReadings.first, let last = cardioReadings.last {
+            if cardioReadings.count > 1 {
+                trends.append("Cardio fitness (VO₂ max) went from \(num(first.1)) on \(day(first.0)) to \(num(last.1)) on \(day(last.0)).")
+            } else {
+                trends.append("Cardio fitness (VO₂ max): \(num(first.1)) on \(day(first.0)).")
+            }
+        }
+        let allCalories = days.compactMap(\.activeCalories)
+        let allSteps = days.compactMap(\.steps)
+        if let calories = average(allCalories), let steps = average(allSteps) {
+            trends.append("Across the period I averaged \(whole(calories)) active calories and \(whole(steps)) steps a day.")
+        }
+        if !trends.isEmpty {
+            blocks.append(.paragraph(trends.joined(separator: " ")))
+        }
+
+        blocks.append(.paragraph("Daily averages, week by week:"))
+        blocks.append(.table(Table(
+            headers: ["Week", "Active cal", "Steps", "Exercise min", "Move ring", "Resting HR", "Cardio fitness"],
+            widths: [1.4, 0.9, 0.9, 0.9, 0.8, 0.8, 0.9],
+            rows: weeks.map { week in
+                [
+                    "Week of \(day(week.start))",
+                    week.calories.map(whole) ?? "—",
+                    week.steps.map(whole) ?? "—",
+                    week.exercise.map(whole) ?? "—",
+                    week.ringDays > 0 ? "\(week.ringsClosed)/\(week.ringDays) days" : "—",
+                    week.resting.map(whole) ?? "—",
+                    week.cardio.map { num($0) } ?? "—",
+                ]
+            },
+            rightAligned: [1, 2, 3, 4, 5, 6]
+        )))
+        blocks.append(.note("Resting heart rate is in beats per minute; lower over time usually means fitter. Cardio fitness is Apple's VO₂ max estimate (ml/kg/min) from outdoor walks and runs; higher is fitter."))
+        return blocks
+    }
+
+    /// e.g. "45 min" or "3 h 20 min"
+    private static func duration(_ minutes: Double) -> String {
+        let total = Int(minutes.rounded())
+        return total < 60 ? "\(total) min" : "\(total / 60) h \(total % 60) min"
     }
 
     // MARK: - Helpers

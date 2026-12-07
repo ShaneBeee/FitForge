@@ -241,3 +241,186 @@ final class HealthKitManager {
         try await store.relateWorkoutEffortSample(sample, with: workout, activity: nil)
     }
 }
+
+// MARK: - Everyday activity (for the progress report)
+
+extension HealthKitManager {
+
+    /// A workout recorded by something other than FitForge (a walk with the Watch, a run, a bike ride…).
+    struct OtherWorkout {
+        let start: Date
+        let name: String
+        let minutes: Double
+        let calories: Double?
+        let distanceKm: Double?
+    }
+
+    /// One day of everyday activity. Any value can be missing (e.g. no Watch worn that day).
+    struct DayActivity {
+        let day: Date
+        var activeCalories: Double?
+        var steps: Double?
+        var exerciseMinutes: Double?
+        var restingHeartRate: Double?
+        var cardioFitness: Double?
+        /// Nil when there's no Move ring for the day.
+        var closedMoveRing: Bool?
+    }
+
+    struct ActivityData {
+        let workouts: [OtherWorkout]
+        /// Oldest first.
+        let days: [DayActivity]
+    }
+
+    /// Extra read access for the report's activity section. Asked for separately (and only when
+    /// making a report), so adding it never makes the main permissions look "not asked yet".
+    private var activityReadTypes: Set<HKObjectType> {
+        [
+            HKQuantityType(.activeEnergyBurned),
+            HKQuantityType(.stepCount),
+            HKQuantityType(.appleExerciseTime),
+            HKQuantityType(.distanceWalkingRunning),
+            HKQuantityType(.distanceCycling),
+            HKQuantityType(.distanceSwimming),
+            HKQuantityType(.restingHeartRate),
+            HKQuantityType(.vo2Max),
+            HKObjectType.activitySummaryType(),
+            HKObjectType.workoutType()
+        ]
+    }
+
+    /// Shows the Health permission sheet for activity data, if it hasn't been answered yet.
+    func requestActivityAccess() async {
+        guard isAvailable else { return }
+        try? await store.requestAuthorization(toShare: [], read: activityReadTypes)
+    }
+
+    /// Other workouts and day-by-day activity between two dates.
+    func activity(from start: Date, to end: Date) async -> ActivityData {
+        guard isAvailable else { return ActivityData(workouts: [], days: []) }
+
+        let workouts = await otherWorkouts(from: start, to: end)
+        let calories = await daily(.activeEnergyBurned, sum: true, unit: .kilocalorie(), from: start, to: end)
+        let steps = await daily(.stepCount, sum: true, unit: .count(), from: start, to: end)
+        let exercise = await daily(.appleExerciseTime, sum: true, unit: .minute(), from: start, to: end)
+        let resting = await daily(.restingHeartRate, sum: false, unit: .count().unitDivided(by: .minute()), from: start, to: end)
+        let vo2Unit = HKUnit.literUnit(with: .milli).unitDivided(by: HKUnit.gramUnit(with: .kilo).unitMultiplied(by: .minute()))
+        let cardio = await daily(.vo2Max, sum: false, unit: vo2Unit, from: start, to: end)
+        let rings = await moveRings(from: start, to: end)
+
+        let allDays = Set(calories.keys).union(steps.keys).union(exercise.keys)
+            .union(resting.keys).union(cardio.keys).union(rings.keys)
+        let days = allDays.sorted().map { day in
+            DayActivity(
+                day: day,
+                activeCalories: calories[day],
+                steps: steps[day],
+                exerciseMinutes: exercise[day],
+                restingHeartRate: resting[day],
+                cardioFitness: cardio[day],
+                closedMoveRing: rings[day]
+            )
+        }
+        return ActivityData(workouts: workouts, days: days)
+    }
+
+    /// Workouts from other apps and the Watch's Workout app. FitForge's own are left out,
+    /// since the report already lists them.
+    private func otherWorkouts(from start: Date, to end: Date) async -> [OtherWorkout] {
+        let predicate = HKQuery.predicateForSamples(withStart: start, end: end)
+        let descriptor = HKSampleQueryDescriptor(
+            predicates: [.workout(predicate)],
+            sortDescriptors: [SortDescriptor(\.startDate, order: .forward)]
+        )
+        let workouts = (try? await descriptor.result(for: store)) ?? []
+        return workouts
+            .filter { !$0.sourceRevision.source.bundleIdentifier.localizedCaseInsensitiveContains("fitforge") }
+            .map { workout in
+                let calories = workout.statistics(for: HKQuantityType(.activeEnergyBurned))?
+                    .sumQuantity()?.doubleValue(for: .kilocalorie())
+                let distances: [HKQuantityTypeIdentifier] = [.distanceWalkingRunning, .distanceCycling, .distanceSwimming]
+                let meters = distances.lazy
+                    .compactMap { workout.statistics(for: HKQuantityType($0))?.sumQuantity()?.doubleValue(for: .meter()) }
+                    .first
+                return OtherWorkout(
+                    start: workout.startDate,
+                    name: Self.name(of: workout.workoutActivityType),
+                    minutes: workout.duration / 60,
+                    calories: calories,
+                    distanceKm: meters.flatMap { $0 > 0 ? $0 / 1000 : nil }
+                )
+            }
+    }
+
+    /// One value per day: the day's total (sum) or average.
+    private func daily(_ identifier: HKQuantityTypeIdentifier, sum: Bool, unit: HKUnit,
+                       from start: Date, to end: Date) async -> [Date: Double] {
+        let calendar = Calendar.current
+        let predicate = HKQuery.predicateForSamples(withStart: start, end: end)
+        let descriptor = HKStatisticsCollectionQueryDescriptor(
+            predicate: .quantitySample(type: HKQuantityType(identifier), predicate: predicate),
+            options: sum ? .cumulativeSum : .discreteAverage,
+            anchorDate: calendar.startOfDay(for: start),
+            intervalComponents: DateComponents(day: 1)
+        )
+        guard let collection = try? await descriptor.result(for: store) else { return [:] }
+        var values: [Date: Double] = [:]
+        for statistics in collection.statistics() {
+            let quantity = sum ? statistics.sumQuantity() : statistics.averageQuantity()
+            if let quantity {
+                values[calendar.startOfDay(for: statistics.startDate)] = quantity.doubleValue(for: unit)
+            }
+        }
+        return values
+    }
+
+    /// Whether the Move ring was closed, by day.
+    private func moveRings(from start: Date, to end: Date) async -> [Date: Bool] {
+        let calendar = Calendar.current
+        var startComponents = calendar.dateComponents([.era, .year, .month, .day], from: start)
+        startComponents.calendar = calendar
+        var endComponents = calendar.dateComponents([.era, .year, .month, .day], from: end)
+        endComponents.calendar = calendar
+        let predicate = HKQuery.predicate(forActivitySummariesBetweenStart: startComponents, end: endComponents)
+
+        return await withCheckedContinuation { continuation in
+            let query = HKActivitySummaryQuery(predicate: predicate) { @Sendable _, summaries, _ in
+                var result: [Date: Bool] = [:]
+                for summary in summaries ?? [] {
+                    guard let day = calendar.date(from: summary.dateComponents(for: calendar)) else { continue }
+                    let goal = summary.activeEnergyBurnedGoal.doubleValue(for: .kilocalorie())
+                    let burned = summary.activeEnergyBurned.doubleValue(for: .kilocalorie())
+                    if goal > 0 { result[calendar.startOfDay(for: day)] = burned >= goal }
+                }
+                continuation.resume(returning: result)
+            }
+            store.execute(query)
+        }
+    }
+
+    /// e.g. "Walk", "Run", "Bike ride".
+    private static func name(of type: HKWorkoutActivityType) -> String {
+        switch type {
+        case .walking: "Walk"
+        case .running: "Run"
+        case .cycling: "Bike ride"
+        case .hiking: "Hike"
+        case .swimming: "Swim"
+        case .elliptical: "Elliptical"
+        case .rowing: "Rowing"
+        case .stairClimbing, .stairs: "Stairs"
+        case .yoga: "Yoga"
+        case .pilates: "Pilates"
+        case .flexibility: "Stretching"
+        case .coreTraining: "Core training"
+        case .traditionalStrengthTraining: "Strength training"
+        case .functionalStrengthTraining: "Functional strength"
+        case .highIntensityIntervalTraining: "HIIT"
+        case .mixedCardio: "Mixed cardio"
+        case .cardioDance, .socialDance: "Dance"
+        case .cooldown: "Cooldown"
+        default: "Other workout"
+        }
+    }
+}

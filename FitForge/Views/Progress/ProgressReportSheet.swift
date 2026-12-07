@@ -14,6 +14,7 @@ struct ProgressReportSheet: View {
     @State private var range: ReportRange = .threeMonths
     @State private var includeName = false
     @State private var includeEarlierHistory = true
+    @State private var includeActivity = true
     @State private var notes = ""
     @State private var isCreating = false
     @State private var reportURL: URL?
@@ -60,6 +61,19 @@ struct ProgressReportSheet: View {
                                 Text("Include earlier history")
                                     .font(.subheadline.weight(.semibold))
                                 Text("A yearly summary of Apple Health weigh-ins from before FitForge, for context.")
+                                    .font(.caption)
+                                    .foregroundStyle(.secondary)
+                            }
+                        }
+                        .tint(Theme.green)
+
+                        Divider()
+
+                        Toggle(isOn: $includeActivity) {
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text("Include activity from Apple Health")
+                                    .font(.subheadline.weight(.semibold))
+                                Text("Other workouts (walks, runs…), daily steps and active calories, Move ring, resting heart rate and cardio fitness.")
                                     .font(.caption)
                                     .foregroundStyle(.secondary)
                             }
@@ -137,6 +151,7 @@ struct ProgressReportSheet: View {
             .onChange(of: range) { reportURL = nil }
             .onChange(of: includeName) { reportURL = nil }
             .onChange(of: includeEarlierHistory) { reportURL = nil }
+            .onChange(of: includeActivity) { reportURL = nil }
             .onChange(of: notes) { reportURL = nil }
         }
     }
@@ -154,7 +169,17 @@ struct ProgressReportSheet: View {
         let weights = await health.weightHistory(since: since)
         let bodyFats = await health.bodyFatHistory(since: since)
 
-        let input = ProgressReportInput(
+        // Everyday activity over the same period the report covers.
+        var activity: HealthKitManager.ActivityData?
+        if includeActivity {
+            await health.requestActivityAccess()
+            let activityStart = range == .all
+                ? min(profile.startDate, sessions.first?.startDate ?? profile.startDate)
+                : range.startDate
+            activity = await health.activity(from: activityStart, to: .now)
+        }
+
+        var input = ProgressReportInput(
             profile: profile,
             sessions: sessions,
             measurements: measurements.filter(\.hasExtras),
@@ -166,6 +191,7 @@ struct ProgressReportSheet: View {
             includeEarlierHistory: includeEarlierHistory,
             notes: notes
         )
+        input.activity = activity
         do {
             reportURL = try ProgressReport.makePDF(input)
         } catch {
