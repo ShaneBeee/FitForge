@@ -48,7 +48,7 @@ enum ExerciseLibrary {
             id: "squat-jump", name: "Squat Jump",
             summary: "An explosive squat that gets your heart rate up.",
             cues: ["Squat to about half depth", "Jump straight up", "Land softly and go right into the next rep"],
-            pattern: .squat, difficulty: .advanced, cautions: [.knees]
+            pattern: .squat, difficulty: .advanced, cautions: [.knees], isNoisy: true
         ),
     ]
 
@@ -469,19 +469,49 @@ enum ExerciseLibrary {
             id: "jumping-jacks", name: "Jumping Jacks",
             summary: "A classic to get your heart rate up.",
             cues: ["Stay light on your feet", "Arms all the way overhead", "Step instead of jump to make it easier"],
-            pattern: .conditioning, difficulty: .beginner, measure: .time, muscleOverride: [.calves, .shoulders]
+            pattern: .conditioning, difficulty: .beginner, measure: .time, muscleOverride: [.calves, .shoulders],
+            isNoisy: true
         ),
         Exercise(
             id: "mountain-climbers", name: "Mountain Climbers",
             summary: "Drive your knees toward your chest from a high plank.",
             cues: ["Hands under shoulders, hips level", "Drive one knee in, then switch fast", "Keep your core tight"],
-            pattern: .conditioning, difficulty: .intermediate, measure: .time, cautions: [.wrists], muscleOverride: [.abs, .shoulders]
+            pattern: .conditioning, difficulty: .intermediate, measure: .time, cautions: [.wrists], muscleOverride: [.abs, .shoulders],
+            isNoisy: true
         ),
         Exercise(
             id: "burpees", name: "Burpees",
             summary: "Squat, plank, back up and jump. The all-in-one conditioner.",
             cues: ["Squat and place your hands down", "Jump or step your feet back to a plank", "Return and jump up"],
-            pattern: .conditioning, difficulty: .advanced, measure: .time, cautions: [.knees, .wrists], muscleOverride: [.quads, .chest, .abs]
+            pattern: .conditioning, difficulty: .advanced, measure: .time, cautions: [.knees, .wrists], muscleOverride: [.quads, .chest, .abs],
+            isNoisy: true
+        ),
+
+        // Quiet versions (no jumping or landing), for quiet mode. Listed after the classics,
+        // so the classics are still picked first when quiet mode is off.
+        Exercise(
+            id: "step-jacks", name: "Step Jacks",
+            summary: "Jumping jacks without the jump: step one foot out at a time as your arms go up.",
+            cues: ["Step out wide with one foot as your arms sweep overhead", "Step back in and switch sides", "Keep a quick, steady rhythm"],
+            pattern: .conditioning, difficulty: .beginner, measure: .time, muscleOverride: [.calves, .shoulders]
+        ),
+        Exercise(
+            id: "high-knee-march", name: "High-Knee March",
+            summary: "March in place, driving your knees up high. Gets your heart rate up without a sound.",
+            cues: ["Knees up to hip height", "Pump your arms", "Land on the balls of your feet, quietly"],
+            pattern: .conditioning, difficulty: .beginner, measure: .time, muscleOverride: [.quads, .abs]
+        ),
+        Exercise(
+            id: "slow-mountain-climbers", name: "Slow Mountain Climbers",
+            summary: "Mountain climbers at a controlled pace, placing each foot down softly.",
+            cues: ["High plank, hands under shoulders", "Bring one knee to your chest and place the foot back down gently", "Switch sides with control, core tight"],
+            pattern: .conditioning, difficulty: .intermediate, measure: .time, cautions: [.wrists], muscleOverride: [.abs, .shoulders]
+        ),
+        Exercise(
+            id: "no-jump-burpees", name: "No-Jump Burpees",
+            summary: "A burpee with the jumps taken out: step back to a plank, step in, and stand tall.",
+            cues: ["Squat and place your hands down", "Step your feet back one at a time to a plank", "Step back in, stand and reach up"],
+            pattern: .conditioning, difficulty: .intermediate, measure: .time, cautions: [.wrists], muscleOverride: [.quads, .chest, .abs]
         ),
     ]
 
@@ -747,7 +777,7 @@ enum ExerciseLibrary {
             summary: "Lift the ball overhead and slam it down as hard as you can. A great way to burn energy fast.",
             cues: ["Reach the ball high overhead", "Slam it down in front of your feet", "Squat to pick it up, and go again"],
             pattern: .conditioning, difficulty: .intermediate, measure: .time, equipment: [.medicineBall],
-            muscleOverride: [.abs, .shoulders, .upperBack]
+            muscleOverride: [.abs, .shoulders, .upperBack], isNoisy: true
         ),
 
         // Jump rope
@@ -756,7 +786,7 @@ enum ExerciseLibrary {
             summary: "Skipping rope. Quick, light bounces on the balls of your feet.",
             cues: ["Small jumps, just clear the rope", "Turn the rope with your wrists", "Land softly"],
             pattern: .conditioning, difficulty: .intermediate, measure: .time, equipment: [.jumpRope],
-            cautions: [.knees], muscleOverride: [.calves, .quads]
+            cautions: [.knees], muscleOverride: [.calves, .quads], isNoisy: true
         ),
     ]
 }

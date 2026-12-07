@@ -119,6 +119,8 @@ struct Exercise: Identifiable, Hashable {
     var muscleOverride: [MuscleGroup]? = nil
     /// For bench exercises that need the bench tilted (incline or decline). Nil means any bench.
     var benchAngle: BenchAngle? = nil
+    /// Jumping, landing or pounding that downstairs neighbours can hear. Left out in quiet mode.
+    var isNoisy = false
 
     /// The main muscles this exercise works.
     var muscles: [MuscleGroup] { muscleOverride ?? pattern.muscles }

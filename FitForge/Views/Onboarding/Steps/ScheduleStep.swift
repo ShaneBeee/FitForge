@@ -44,6 +44,19 @@ struct ScheduleStep: View {
             }
 
             FormCard {
+                Toggle(isOn: $draft.quietWorkouts) {
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text("Quiet workouts")
+                            .font(.headline)
+                        Text("For apartments or a sleeping household: no jumping or pounding. Exercises like jumping jacks and burpees are swapped for quiet versions that still get your heart rate up.")
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                    }
+                }
+                .tint(Theme.green)
+            }
+
+            FormCard {
                 HStack {
                     Text("Which days?")
                         .font(.headline)
@@ -100,13 +113,24 @@ struct ScheduleStep: View {
     // MARK: - Text
 
     private var lengthDescription: String {
-        let slots = WorkoutBuilder.slotCount(forMinutes: draft.workoutMinutes)
+        let minutes = draft.workoutMinutes
+        let slots = WorkoutBuilder.slotCount(forMinutes: minutes)
+        var extras: [String] = []
+        if minutes >= 45 {
+            extras.append("an extra set on the main lifts")
+        }
+        if minutes >= 30, !draft.focusAreas.isEmpty {
+            extras.append("an extra set for your focus areas")
+        }
+        if (minutes >= 45 && draft.goalType != .buildMuscle) || (minutes >= 30 && draft.focusAreas.contains(.bellyFat)) {
+            extras.append("a short cardio finisher")
+        }
         var text = "About \(slots) exercises per workout"
-        if draft.workoutMinutes >= 45 {
-            text += ", with an extra set on the main lifts"
-            if draft.goalType != .buildMuscle {
-                text += " and a short cardio finisher"
-            }
+        if !extras.isEmpty {
+            text += ", with " + ListFormatter.localizedString(byJoining: extras)
+        }
+        if minutes == 25 {
+            text += ". A step between 20 and 30: one more exercise than 20, without 30's extra sets"
         }
         return text + "."
     }

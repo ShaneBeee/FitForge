@@ -108,7 +108,7 @@ enum WorkoutPlans {
     static let allDays: [WorkoutDay] = fullBody3 + fullBody2 + upperLower + [fullBodyExtra] + pushPullLegs
 
     static let daysPerWeekOptions = 2...6
-    static let lengthOptions = [20, 30, 45, 60]
+    static let lengthOptions = [20, 25, 30, 45, 60]
 
     /// The rotation for a number of workout days per week.
     static func days(forDaysPerWeek count: Int) -> [WorkoutDay] {
@@ -420,6 +420,8 @@ enum WorkoutBuilder {
         if let extra { owned.insert(extra) }
         guard exercise.equipment.isSubset(of: owned) else { return false }
         guard exercise.cautions.isDisjoint(with: profile.jointCautions) else { return false }
+        // Quiet mode: nothing the neighbours would hear.
+        if profile.quietWorkouts, exercise.isNoisy { return false }
 
         // Incline and decline exercises need a bench that tilts that way. A suggested new bench
         // is assumed to be adjustable, since that's what the price in What to get next is for.

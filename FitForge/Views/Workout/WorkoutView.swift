@@ -49,6 +49,8 @@ struct WorkoutView: View {
                         .tint(Theme.blue)
                         .disabled(workout.exercises.isEmpty)
 
+                        quietToggle
+
                         ForEach(Array(workout.exercises.enumerated()), id: \.element.id) { index, planned in
                             Button {
                                 detail = planned
@@ -84,6 +86,34 @@ struct WorkoutView: View {
     }
 
     // MARK: - Pieces
+
+    /// Quick on/off for quiet mode (same setting as in Profile › Schedule). Rebuilds the workout right away.
+    private var quietToggle: some View {
+        Toggle(isOn: Binding(
+            get: { profile.quietWorkouts },
+            set: { newValue in
+                withAnimation(.snappy) { profile.quietWorkouts = newValue }
+                try? context.save()
+            }
+        )) {
+            Label {
+                VStack(alignment: .leading, spacing: 1) {
+                    Text("Quiet mode")
+                        .font(.subheadline.weight(.semibold))
+                    Text(profile.quietWorkouts ? "No jumping or pounding" : "Off: jumping exercises allowed")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                }
+            } icon: {
+                Image(systemName: profile.quietWorkouts ? "speaker.slash.fill" : "speaker.wave.2.fill")
+                    .foregroundStyle(Theme.teal)
+            }
+        }
+        .tint(Theme.green)
+        .padding(.horizontal, 14)
+        .padding(.vertical, 10)
+        .background(.background.secondary, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+    }
 
     /// Chips for every workout in the rotation (2–6 of them).
     private var dayPicker: some View {

@@ -40,8 +40,10 @@ final class UserProfile {
     var workoutWeekdays: [Int] = [2, 4, 6]   // Mon, Wed, Fri — the count sets the plan (2–6 days)
     var weighInWeekday: Int = 1              // Sunday
     var restSeconds: Int = 60
-    /// Target workout length in minutes (20, 30, 45 or 60).
+    /// Target workout length in minutes (20, 25, 30, 45 or 60).
     var workoutMinutes: Int = 20
+    /// Quiet mode: no jumping or pounding exercises (apartments, sleeping kids). Each gets a quiet version.
+    var quietWorkouts: Bool = false
 
     /// Which tape measurements to track (MeasureSite raw values). Empty means the defaults.
     var trackedSitesRaw: [String] = []

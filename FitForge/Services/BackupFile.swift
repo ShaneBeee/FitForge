@@ -51,6 +51,8 @@ struct ProfileRecord: Codable {
     var weighInWeekday: Int
     var restSeconds: Int
     var workoutMinutes: Int
+    /// Added after version 1 shipped, so optional (older backups don't have it).
+    var quietWorkouts: Bool?
     var trackedSitesRaw: [String]
     var hasCompletedSetup: Bool
     var phaseRaw: Int
@@ -82,6 +84,7 @@ struct ProfileRecord: Codable {
         weighInWeekday = p.weighInWeekday
         restSeconds = p.restSeconds
         workoutMinutes = p.workoutMinutes
+        quietWorkouts = p.quietWorkouts
         trackedSitesRaw = p.trackedSitesRaw
         hasCompletedSetup = p.hasCompletedSetup
         phaseRaw = p.phaseRaw
@@ -116,6 +119,7 @@ struct ProfileRecord: Codable {
         p.weighInWeekday = weighInWeekday
         p.restSeconds = restSeconds
         p.workoutMinutes = workoutMinutes
+        p.quietWorkouts = quietWorkouts ?? false
         p.trackedSitesRaw = trackedSitesRaw
         p.hasCompletedSetup = hasCompletedSetup
         p.phaseRaw = phaseRaw

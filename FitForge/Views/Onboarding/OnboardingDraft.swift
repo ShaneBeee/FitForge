@@ -60,6 +60,7 @@ final class OnboardingDraft {
     var workoutWeekdays: Set<Int> = [2, 4, 6]   // Mon, Wed, Fri
     private(set) var daysPerWeek = 3
     var workoutMinutes = 20
+    var quietWorkouts = false
     var weighInWeekday = 1                       // Sunday
     var restSeconds = GoalType.both.defaultRestSeconds
     private var restWasCustomized = false
@@ -111,6 +112,7 @@ final class OnboardingDraft {
         workoutWeekdays = Set(profile.workoutWeekdays)
         daysPerWeek = max(2, profile.workoutWeekdays.count)
         workoutMinutes = profile.workoutMinutes
+        quietWorkouts = profile.quietWorkouts
         weighInWeekday = profile.weighInWeekday
         restSeconds = profile.restSeconds
         restWasCustomized = profile.restSeconds != profile.goalType.defaultRestSeconds
@@ -320,6 +322,7 @@ final class OnboardingDraft {
         case .schedule:
             profile.workoutWeekdays = workoutWeekdays.sorted()
             profile.workoutMinutes = workoutMinutes
+            profile.quietWorkouts = quietWorkouts
             profile.weighInWeekday = weighInWeekday
             profile.restSeconds = restSeconds
         }
@@ -352,6 +355,7 @@ final class OnboardingDraft {
 
         profile.workoutWeekdays = workoutWeekdays.sorted()
         profile.workoutMinutes = workoutMinutes
+        profile.quietWorkouts = quietWorkouts
         profile.weighInWeekday = weighInWeekday
         profile.restSeconds = restSeconds
 

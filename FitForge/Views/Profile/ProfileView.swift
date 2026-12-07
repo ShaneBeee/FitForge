@@ -88,6 +88,7 @@ struct ProfileView: View {
                     LabeledContent("Workout days", value: WorkoutSchedule.orderedWorkoutDays(for: profile).map { Weekday.shortName($0) }.joined(separator: ", "))
                     LabeledContent("Weigh-in day", value: Weekday.name(profile.weighInWeekday))
                     LabeledContent("Rest between sets", value: "\(profile.restSeconds)s")
+                    LabeledContent("Quiet workouts", value: profile.quietWorkouts ? "On" : "Off")
                 } header: {
                     header(.schedule)
                 } footer: {

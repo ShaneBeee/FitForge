@@ -11,9 +11,10 @@ A personal home-workout app for iPhone, built with SwiftUI. FitForge builds your
 - **First-time setup:** goal type and focus areas, starting stats, targets, equipment, ability, schedule (days per week and workout length) and your "why"
 - **Apple Health integration:** latest weight, body fat %, height and birthday read automatically (e.g. from a smart scale)
 - **Goal timeline estimates** at a healthy, sustainable pace
-- **Exercise library:** 64 exercises (compound lifts, arms, shoulders, calves, core and cardio finishers) tagged by movement, muscles, difficulty, equipment, dumbbell weight range and joint cautions
+- **Exercise library:** 111 exercises (compound lifts, arms, shoulders, calves, core and cardio finishers) tagged by movement, muscles, difficulty, equipment, dumbbell weight range and joint cautions
 - **Plans for 2–6 days a week:** full body (2–3 days), upper/lower (4), upper/lower plus full body (5), or push/pull/legs (6)
-- **Workout length (20/30/45/60 min):** sets how many exercises each workout gets; longer workouts add an extra set on the main lifts and, for fat-loss goals, a short cardio finisher
+- **Workout length (20/25/30/45/60 min):** sets how many exercises each workout gets; longer workouts add an extra set on the main lifts and, for fat-loss goals, a short cardio finisher. 25 is a stepping stone: one more exercise than 20, without 30's extra sets for focus areas
+- **Quiet workouts:** for apartments or a sleeping household (set in setup or Profile → Schedule, with a quick Quiet mode switch on the Workout tab). Jumping and pounding exercises (squat jumps, jumping jacks, fast mountain climbers, burpees, jump rope, ball slams) are left out and replaced by quiet versions that still raise your heart rate: step jacks, high-knee march, slow mountain climbers and no-jump burpees. Harder-exercise offers and What to get next respect it too
 - **Workout builder:** fills each day from your profile, adapting to your equipment, level and joints; never repeats an exercise within a day and varies them across the week
 - **Focus areas (up to 3):** chosen muscles (arms, chest, shoulders, back, abs, glutes, legs) move up in each workout, get added where they fit, and get an extra set from 30 minutes; a belly-fat focus keeps core work in every session and adds a cardio finisher. Each day's first two main lifts always stay, so the plan stays balanced
 - **Weekly rotation** mapped onto your chosen workout days
