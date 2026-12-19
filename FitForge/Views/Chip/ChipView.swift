@@ -102,6 +102,26 @@ private struct ChipScrubber: View {
     ChipView(demo: .dumbbellSquat).padding()
 }
 
+#Preview("Arnold press") {
+    ChipView(demo: .arnoldPress).padding()
+}
+
+#Preview("Decline push-up") {
+    ChipView(demo: .declinePushUp).padding()
+}
+
+#Preview("Concentration curl") {
+    ChipView(demo: .concentrationCurl).padding()
+}
+
+#Preview("Single-leg glute bridge") {
+    ChipView(demo: .singleLegGluteBridge).padding()
+}
+
+#Preview("Goblet squat") {
+    ChipView(demo: .gobletSquat).padding()
+}
+
 #Preview("Squat, dark") {
     ChipView(demo: .dumbbellSquat).padding().preferredColorScheme(.dark)
 }

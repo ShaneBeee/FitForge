@@ -19,7 +19,7 @@ A personal home-workout app for iPhone, built with SwiftUI. FitForge builds your
 - **Focus areas (up to 3):** chosen muscles (arms, chest, shoulders, back, abs, glutes, legs) move up in each workout, get added where they fit, and get an extra set from 30 minutes; a belly-fat focus keeps core work in every session and adds a cardio finisher. Each day's first two main lifts always stay, so the plan stays balanced
 - **Weekly rotation** mapped onto your chosen workout days
 - **Muscle targets:** each day shows which muscle groups it works, and each exercise lists the muscles it trains
-- **Chip, the exercise demo guy:** an animated cartoon character (moustache, textured crop, teal shorts, hex dumbbells) at the top of the exercise screen, showing the movement on a smooth 4-second rep while the worked muscle glows amber at peak effort. Drawn natively with SwiftUI Canvas from his design file's shapes, on a mint card that deepens in dark mode; tap to pause, and Reduce Motion shows a still peak pose. So far: Dumbbell Curl and Hammer Curl (front view, upright dumbbells for the hammer grip) and the new Dumbbell Squat (side view); other exercises keep their icon. In guided workouts he demos the move on the Ready screen before the first set of each exercise he knows, and previews it under Up next during the rest before it (with a smaller rest ring); mid-set he stays out of the way, and he steps aside automatically when the screen is too short (small phones, landscape)
+- **Chip, the exercise demo guy:** an animated cartoon character (moustache, textured crop, teal shorts, hex dumbbells) at the top of the exercise screen, showing the movement on a smooth 4-second rep while the worked muscle glows amber at peak effort. Drawn natively with SwiftUI Canvas from his design file's shapes, on a mint card that deepens in dark mode; tap to pause, and Reduce Motion shows a still peak pose. So far: Dumbbell Curl and Hammer Curl (front view, upright dumbbells for the hammer grip), the new Dumbbell Squat (side view, dumbbells at the sides, up to a 25° forward lean), the Goblet Squat (side view, one dumbbell held upright at the chest, back nearly upright with the knees travelling further forward), the Decline Push-Up (side view, toes on a chair seat and hands on the floor, body in one straight line pivoting at the toes, elbows tucked back; chest glows at the bottom), the Concentration Curl (side view, seated and leaning forward with the elbow braced on the inside of the thigh, so the arm curls between the legs behind the near thigh; the dumbbell turns with the wrist and the other hand rests on the leg; biceps glow), the Single-Leg Glute Bridge (side view, lying back with one foot planted and the other leg held straight in line with the working thigh, hips rising until shoulders, hips and knee line up; glutes and hamstrings glow) and the Arnold Press (front view: dumbbells start apart in front of the shoulders with the backs of the hands showing knuckles, the elbows sweep out while the palms turn and the dumbbells rotate in 3D so a hex plate faces you mid-turn, then a press overhead with palms forward; shoulders glow); other exercises keep their icon. In guided workouts he demos the move on the Ready screen before the first set of each exercise he knows, and previews it under Up next during the rest before it (with a smaller rest ring); mid-set he stays out of the way, and he steps aside automatically when the screen is too short (small phones, landscape)
 - **Guided workout mode:** start set → rest countdown → Ready, with skip set, skip exercise, pause, ±15s rest and a reps adjuster
 - **Voice coach:** spoken prompts that duck your music, with a choice of any installed voice (Premium and Enhanced voices supported)
 - **Haptics and alerts:** countdown taps for the last 3 seconds, plus a notification when rest ends if the phone is locked
@@ -68,6 +68,23 @@ A personal home-workout app for iPhone, built with SwiftUI. FitForge builds your
 
 - Apple TV / AirPlay big-screen workout view
 - iCloud sync, iPad and Mac (needs the paid Apple Developer Program, which would also allow installing the Watch app on a Watch Xcode can't connect to)
+
+**Chip animations to do** (8 of 112 done)
+
+Each one gets a preview to approve before it goes in the app. Ones in your current workouts come first.
+
+- Squat: ~~Goblet Squat~~ ✓, ~~Dumbbell Squat~~ ✓, Bodyweight Squat, Chair Sit-to-Stand, Kettlebell Goblet Squat, Pause Goblet Squat, Squat Jump, Suspension Squat
+- Lunge: Reverse Lunge, Chair Step-Up, Split Squat, Dumbbell Reverse Lunge, Dumbbell Step-Up, Bulgarian Split Squat, Dumbbell Bulgarian Split Squat, Step-Up, Lateral Band Walk
+- Hinge: ~~Single-Leg Glute Bridge~~ ✓, Glute Bridge, Dumbbell Glute Bridge, Dumbbell Romanian Deadlift, Elevated Glute Bridge, Kettlebell Swing, Single-Leg Dumbbell RDL, Stability Ball Hamstring Curl, Banded Glute Bridge
+- Push: ~~Decline Push-Up (chair)~~ ✓, Incline Push-Up, Knee Push-Up, Push-Up, Dumbbell Floor Press, Dumbbell Bench Press, Dumbbell Overhead Press, Chair Dip, Pike Push-Up, Dip Support Hold, Negative Dip, Parallel Bar Dip, Dumbbell Fly, Incline Dumbbell Press, Incline Dumbbell Fly, Decline Dumbbell Press, Decline Push-Up (step), Push-Up on Handles, Suspension Push-Up
+- Pull: Band Row, Supported One-Arm Row, Prone Y Raise, Bent-Over Dumbbell Row, Dumbbell Reverse Fly, Pull-Up Negative, Paused One-Arm Row, Renegade Row, Pull-Up, Dead Hang, Scapular Pull-Up, Band-Assisted Pull-Up, Chin-Up, Chest-Supported Row, Suspension Row
+- Core: Dead Bug, Plank, Bird Dog, Side Plank, Plank Shoulder Tap, Hollow Hold, Decline Plank, Reverse Crunch, Bicycle Crunch, Dumbbell Russian Twist, Hanging Knee Raise, Hanging Leg Raise, Knee Raise on Dip Bars, Bench Leg Raise, Decline Crunch, Tuck L-Sit Hold, Kneeling Ab Wheel Rollout, Stability Ball Crunch, Stir the Pot, Medicine Ball Russian Twist
+- Carry: Farmer's Carry, Suitcase Carry
+- Shoulders: ~~Arnold Press~~ ✓, Lateral Raise, Front Raise, Dumbbell Upright Row, Plank to Down Dog, Seated Dumbbell Press
+- Biceps: ~~Hammer Curl~~ ✓, ~~Dumbbell Curl~~ ✓, ~~Concentration Curl~~ ✓, Band Curl, Incline Dumbbell Curl, Suspension Biceps Curl
+- Triceps: Bent-Knee Chair Dip, Overhead Triceps Extension, Close-Grip Push-Up, Dumbbell Skull Crusher, Feet-Assisted Dip
+- Calves: Standing Calf Raise, Dumbbell Calf Raise, Single-Leg Calf Raise, Step Calf Raise
+- Conditioning: Jumping Jacks, Mountain Climbers, Burpees, Step Jacks, High-Knee March, Slow Mountain Climbers, No-Jump Burpees, Ball Slam, Jump Rope
 
 ## Tech
 

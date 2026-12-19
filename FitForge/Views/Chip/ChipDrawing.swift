@@ -5,6 +5,11 @@ enum ChipDemo {
     case curl
     case hammerCurl
     case dumbbellSquat
+    case gobletSquat
+    case arnoldPress
+    case declinePushUp
+    case concentrationCurl
+    case singleLegGluteBridge
 
     /// The demo for an exercise, if Chip knows it.
     static func forExercise(_ id: String) -> ChipDemo? {
@@ -12,6 +17,11 @@ enum ChipDemo {
         case "db-curl": .curl
         case "hammer-curl": .hammerCurl
         case "db-squat": .dumbbellSquat
+        case "goblet-squat": .gobletSquat
+        case "arnold-press": .arnoldPress
+        case "decline-push-up": .declinePushUp
+        case "concentration-curl": .concentrationCurl
+        case "single-leg-glute-bridge": .singleLegGluteBridge
         default: nil
         }
     }
@@ -21,6 +31,11 @@ enum ChipDemo {
         case .curl: "Chip doing a dumbbell curl. His biceps light up as they work."
         case .hammerCurl: "Chip doing a hammer curl, palms facing in. His biceps light up as they work."
         case .dumbbellSquat: "Chip doing a dumbbell squat, seen from the side. His thighs light up at the bottom."
+        case .gobletSquat: "Chip doing a goblet squat, seen from the side, holding one dumbbell upright at his chest with his back straight. His thighs light up at the bottom."
+        case .arnoldPress: "Chip doing an Arnold press: dumbbells start in front of his shoulders with palms facing him, the elbows sweep out as the palms turn forward, and he presses overhead. His shoulders light up as they work."
+        case .declinePushUp: "Chip doing a decline push-up, seen from the side: feet on a chair seat, hands on the floor, body in one straight line as he lowers his chest and pushes back up. His chest lights up at the bottom."
+        case .concentrationCurl: "Chip doing a seated concentration curl, seen from the side: leaning forward on a chair with his elbow braced on the inside of his thigh, curling the dumbbell up from between his legs toward his shoulder while his other hand rests on his leg. His biceps light up at the top."
+        case .singleLegGluteBridge: "Chip doing a single-leg glute bridge, seen from the side: lying on his back with one foot planted and the other leg held straight, he lifts his hips until his shoulders, hips and knee line up. His glutes and hamstrings light up at the top."
         }
     }
 }
@@ -38,7 +53,12 @@ enum ChipDrawing {
         switch demo {
         case .curl: Front.drawCurl(c, p: p, hammer: false, dark: dark)
         case .hammerCurl: Front.drawCurl(c, p: p, hammer: true, dark: dark)
-        case .dumbbellSquat: Side.drawSquat(c, p: p, dark: dark)
+        case .dumbbellSquat: Side.drawSquat(c, p: p, dark: dark, goblet: false)
+        case .gobletSquat: Side.drawSquat(c, p: p, dark: dark, goblet: true)
+        case .arnoldPress: Front.drawArnoldPress(c, p: p, dark: dark)
+        case .declinePushUp: Side.drawDeclinePushUp(c, p: p, dark: dark)
+        case .concentrationCurl: Side.drawConcentrationCurl(c, p: p, dark: dark)
+        case .singleLegGluteBridge: Side.drawSingleLegGluteBridge(c, p: p, dark: dark)
         }
     }
 
@@ -162,7 +182,13 @@ private enum Front {
 
         drawLeg(c)
         drawLeg(mirrored)
+        drawBody(c)
+        drawArm(c, p: p, hammer: hammer)
+        drawArm(mirrored, p: p, hammer: hammer)
+    }
 
+    /// Torso, shorts and head (everything but the legs and arms).
+    private static func drawBody(_ c: GraphicsContext) {
         c.fill(torso, Ink.skin)
         c.fill(neckShade, Ink.skinShade)
         c.fill(pecs, Ink.pecs)
@@ -184,9 +210,99 @@ private enum Front {
         c.line(nose, Ink.skinShade, width: 2)
         c.line(mouth, Ink.mouth, width: 2)
         c.fill(moustache, Ink.hair)
+    }
 
-        drawArm(c, p: p, hammer: hammer)
-        drawArm(mirrored, p: p, hammer: hammer)
+    // MARK: Arnold press
+
+    // Joint positions (left arm as drawn; the right is the mirror) at the start, halfway and the top.
+    static let shoulder = CGPoint(x: 292, y: 132)
+    static let elbowKeys = (CGPoint(x: 300, y: 198), CGPoint(x: 238, y: 152), CGPoint(x: 264, y: 76))
+    static let handKeys = (CGPoint(x: 298, y: 120), CGPoint(x: 236, y: 78), CGPoint(x: 276, y: 16))
+    static let deltoid = Path(ellipseIn: CGRect(x: 275, y: 123, width: 30, height: 26))
+    static let knuckles = P("M-8.5 -5 Q-6 -7.5 -3.5 -5 M-2.5 -5 Q0 -7.5 2.5 -5 M3.5 -5 Q6 -7.5 8.5 -5")
+    static let handFingers = P("M-5 -4.5 L-5 4.5 M0 -4.5 L0 4.5 M5 -4.5 L5 4.5")
+    static let centeredHand = Path(roundedRect: CGRect(x: -11, y: -9.5, width: 22, height: 19), cornerRadius: 7)
+
+    static func drawArnoldPress(_ root: GraphicsContext, p: Double, dark: Bool) {
+        ChipDrawing.background(root, dark: dark, shadowX: 340, shadowRX: 100)
+
+        let c = root.moved(0, 21)
+        var mirrored = c
+        mirrored.translateBy(x: 680, y: 0)
+        mirrored.scaleBy(x: -1, y: 1)
+
+        drawLeg(c)
+        drawLeg(mirrored)
+        drawBody(c)
+        drawArnoldArm(c, p: p)
+        drawArnoldArm(mirrored, p: p)
+    }
+
+    /// A smooth curve from `a` to `b` that passes through `middle` halfway.
+    private static func curve(_ a: CGPoint, _ middle: CGPoint, _ b: CGPoint, _ progress: Double) -> CGPoint {
+        let t = CGFloat(progress)
+        let control = CGPoint(x: 2 * middle.x - (a.x + b.x) / 2, y: 2 * middle.y - (a.y + b.y) / 2)
+        let u = 1 - t
+        return CGPoint(x: u * u * a.x + 2 * t * u * control.x + t * t * b.x,
+                       y: u * u * a.y + 2 * t * u * control.y + t * t * b.y)
+    }
+
+    private static func segment(_ from: CGPoint, _ to: CGPoint) -> Path {
+        var path = Path()
+        path.move(to: from)
+        path.addLine(to: to)
+        return path
+    }
+
+    private static func drawArnoldArm(_ c: GraphicsContext, p: Double) {
+        let elbow = curve(elbowKeys.0, elbowKeys.1, elbowKeys.2, p)
+        let hand = curve(handKeys.0, handKeys.1, handKeys.2, p)
+
+        c.line(segment(shoulder, elbow), Ink.armSkin, width: 26)
+        c.fill(deltoid, Ink.glow, opacity: 0.3 + 0.7 * p)
+        c.line(segment(elbow, hand), Ink.forearm, width: 21)
+
+        // The palms turn 180° over the first 80% of the press. The dumbbell turns with them: the plates
+        // swing around the hand, and halfway the near plate faces us end-on, hiding the hand.
+        let progress = min(1, p / 0.8)
+        let turn = progress * progress * (3 - 2 * progress)
+        let angle = Double.pi * turn
+        let across = cos(angle), endOn = abs(sin(angle))
+        let offset = 26.5 * across
+        let fingers = min(1, max(0, (turn - 0.4) / 0.2))   // knuckles while the backs of the hands face us
+
+        let h = c.moved(hand.x, hand.y)
+        h.fill(plate(centerX: -offset, endOn: endOn, scale: 0.96), Ink.plate)
+        let barWidth = 44 * abs(across)
+        h.fill(Path(CGRect(x: -barWidth / 2, y: -3.5, width: barWidth, height: 7)), Ink.bar)
+        h.fill(centeredHand, Ink.skin)
+        h.line(knuckles, Ink.skinShade, width: 1.5, opacity: 1 - fingers)
+        h.line(handFingers, Ink.skinShade, width: 1.5, opacity: fingers)
+        h.fill(plate(centerX: offset, endOn: endOn, scale: 1.04), Ink.plate)
+        if endOn > 0.35 {
+            h.fill(plate(centerX: offset, endOn: endOn, scale: 0.62), 0x3B4F57, opacity: (endOn - 0.35) / 0.65)
+        }
+    }
+
+    /// A hex dumbbell plate seen from the side (`endOn` 0: a narrow chamfered block)
+    /// through to face-on (`endOn` 1: a hexagon).
+    fileprivate static func plate(centerX: Double, endOn: Double, scale: Double) -> Path {
+        let baseWidth = 19 + 11 * endOn
+        let halfWidth = baseWidth * scale / 2
+        let edge = 10.5 * (1 - endOn) * scale
+        let chamfer = (5 + (baseWidth / 4 - 5) * endOn) * scale
+        let halfHeight = 15.5 * scale
+        var path = Path()
+        path.move(to: CGPoint(x: centerX - halfWidth, y: -edge))
+        path.addLine(to: CGPoint(x: centerX - halfWidth + chamfer, y: -halfHeight))
+        path.addLine(to: CGPoint(x: centerX + halfWidth - chamfer, y: -halfHeight))
+        path.addLine(to: CGPoint(x: centerX + halfWidth, y: -edge))
+        path.addLine(to: CGPoint(x: centerX + halfWidth, y: edge))
+        path.addLine(to: CGPoint(x: centerX + halfWidth - chamfer, y: halfHeight))
+        path.addLine(to: CGPoint(x: centerX - halfWidth + chamfer, y: halfHeight))
+        path.addLine(to: CGPoint(x: centerX - halfWidth, y: edge))
+        path.closeSubpath()
+        return path
     }
 
     private static func drawLeg(_ c: GraphicsContext) {
@@ -245,6 +361,12 @@ private enum Side {
     static let hand = Path(roundedRect: CGRect(x: -11, y: 121, width: 22, height: 19), cornerRadius: 7)
     static let fingers = P("M-5 126 L-5 135 M0 126 L0 135 M5 126 L5 135")
 
+    // Goblet squat arms (around the hip, moving with the torso): elbows down, one dumbbell at the chest
+    static let gobletFarArm = P("M-4 -114 L18 -62 L34 -102")
+    static let gobletUpperArm = P("M2 -116 L28 -60")
+    static let gobletForearm = P("M28 -60 L40 -100")
+    static let gobletCrease = P("M22 -68 C26 -62 32 -60 36 -62")
+
     // Head (around the neck), with the textured crop and faded back
     static let neck = P("M-13 12 L-8 -25 L12 -28 C11 -14 11 -6 11 4 Q0 20 -13 12Z")
     static let neckShade = P("M-6 -21 C0 -10 8 -10 12 -14 L12 -24Z")
@@ -275,14 +397,18 @@ private enum Side {
     static let quads = Path(ellipseIn: CGRect(x: -3, y: 48, width: 18, height: 44))
     static let legShorts = P("M-26 0 A26 26 0 0 1 26 0 C26 18 25 34 23 48 Q0 54 -22 48 C-25 34 -26 18 -26 0Z")
 
-    static func drawSquat(_ root: GraphicsContext, p: Double, dark: Bool) {
+    /// `goblet`: one dumbbell held at the chest, which lets the back stay upright (15° lean at most),
+    /// with the knees travelling further forward. Otherwise dumbbells at the sides (25° lean at most).
+    static func drawSquat(_ root: GraphicsContext, p: Double, dark: Bool, goblet: Bool) {
         ChipDrawing.background(root, dark: dark, shadowX: 345, shadowRX: 110)
         let c = root.moved(10, 30)
 
         // Joint angles from upright, in degrees, and the joint positions they give
         // (ankle fixed at 330, 440; shin 95, thigh 100, hip to shoulder 118).
         let r = Double.pi / 180
-        let shinAngle = 2 + 26 * p, thighAngle = 2 + 76 * p, lean = 2 + 33 * p
+        let shinAngle = goblet ? 2 + 36 * p : 2 + 26 * p
+        let thighAngle = goblet ? 2 + 78 * p : 2 + 76 * p
+        let lean = goblet ? 2 + 13 * p : 2 + 23 * p
         let kneeX = 330 + 95 * sin(shinAngle * r), kneeY = 440 - 95 * cos(shinAngle * r)
         let hipX = kneeX - 100 * sin(thighAngle * r), hipY = kneeY - 100 * cos(thighAngle * r)
         let shoulderX = hipX + 118 * sin(lean * r), shoulderY = hipY - 118 * cos(lean * r)
@@ -296,12 +422,17 @@ private enum Side {
         let farShin = atan2(farKneeX - 330, 440 - farKneeY) / r
 
         // Back to front: far arm and dumbbell, far leg, head and torso, near leg, waist, near arm.
-        drawArm(c.moved(shoulderX + 13, shoulderY - 4), far: true)
+        if !goblet {
+            drawArm(c.moved(shoulderX + 13, shoulderY - 4), far: true)
+        }
         drawLeg(c.moved(10, -2), knee: (farKneeX, farKneeY), shin: farShin,
                 hip: (farHipX, farHipY), thigh: farThigh / r, colors: .far, p: p)
 
         let torsoContext = c.moved(hipX, hipY, rotated: lean)
         drawHead(torsoContext.moved(3, -133, rotated: -lean * 0.75))
+        if goblet {
+            torsoContext.line(gobletFarArm, Ink.skinShade, width: 22)
+        }
         torsoContext.fill(torso, Ink.skin)
         torsoContext.line(torsoLines, Ink.skinShade, width: 2)
         torsoContext.fill(chestHair, Ink.hair, opacity: 0.3)
@@ -323,7 +454,27 @@ private enum Side {
         band.closeSubpath()
         waist.fill(band, Ink.shortsDark)
 
-        drawArm(c.moved(shoulderX, shoulderY), far: false)
+        if goblet {
+            drawGobletArm(waist, lean: lean)
+        } else {
+            drawArm(c.moved(shoulderX, shoulderY), far: false)
+        }
+    }
+
+    /// Near arm bent with the elbow down, holding one dumbbell upright against the chest.
+    /// Drawn in the torso's frame; the dumbbell turns back by the lean so it stays vertical.
+    private static func drawGobletArm(_ torsoFrame: GraphicsContext, lean: Double) {
+        torsoFrame.line(gobletUpperArm, Ink.armSkin, width: 26)
+        torsoFrame.line(gobletForearm, Ink.forearm, width: 22)
+        torsoFrame.line(gobletCrease, Ink.skinShade, width: 2)
+
+        var bell = torsoFrame.moved(42, -104, rotated: -lean)
+        bell.rotate(by: .degrees(90))
+        bell.translateBy(x: 0, y: -130.5)
+        bell.fill(bar, Ink.bar)
+        bell.fill(plates, Ink.plate)
+        bell.fill(hand, Ink.skin)
+        bell.line(fingers, Ink.skinShade, width: 1.5)
     }
 
     private static func drawHead(_ c: GraphicsContext) {
@@ -354,6 +505,266 @@ private enum Side {
             thighContext.fill(quads, Ink.glow, opacity: 0.3 + 0.7 * p)
         }
         thighContext.fill(legShorts, colors.shorts)
+    }
+
+    // MARK: Decline push-up
+
+    // The body is drawn with the squat's side-view shapes, turned to lie along the push-up line.
+    static let pushUpShorts = P("M-26 -18 L26 -18 L26 0 C26 18 25 34 23 48 Q0 54 -22 48 C-25 34 -26 18 -26 0Z")
+    static let pushUpFarShorts = P("M-26 -22 L26 -22 L26 0 C26 18 25 34 23 48 Q0 54 -22 48 C-25 34 -26 18 -26 0Z")
+    /// One waistband across both legs (it reaches over the far leg's shorts).
+    static let pushUpBand = P("M-31 -27 L24.5 -27 Q26 -27 26 -25.5 L26 -15 L-32.5 -11 L-32.5 -25.5 Q-32.5 -27 -31 -27Z")
+    static let chest = Path(ellipseIn: CGRect(x: 8, y: -130, width: 24, height: 48))
+    static let flatHand = Path(roundedRect: CGRect(x: -10, y: -6, width: 28, height: 12), cornerRadius: 6)
+    static let flatFingers = P("M9 -2 L9 4 M13 -2 L13 4")
+
+    /// Toes planted on the chair seat; the body pivots there from 3.7° below level (arms straight)
+    /// to 13.3° (chest low). Hands stay planted just behind where the shoulders start.
+    static func drawDeclinePushUp(_ root: GraphicsContext, p: Double, dark: Bool) {
+        ChipDrawing.background(root, dark: dark, shadowX: 330, shadowRX: 230)
+        let c = root.moved(0, 30)
+
+        let r = Double.pi / 180
+        let slope = (3.705 + (13.272 - 3.705) * p) * r       // body angle below level
+        let angle = 90 + slope / r                          // the squat shapes' "up" turned to point along the body
+        let t = angle * r
+        let ankle = CGPoint(x: 140 - (44 * cos(t) - 26 * sin(t)), y: 350 - (44 * sin(t) + 26 * cos(t)))
+        func ahead(_ point: CGPoint, _ distance: Double) -> CGPoint {
+            CGPoint(x: Double(point.x) + distance * cos(slope), y: Double(point.y) + distance * sin(slope))
+        }
+        let knee = ahead(ankle, 95), hip = ahead(knee, 100), shoulder = ahead(hip, 118)
+        let hand = CGPoint(x: 475.1, y: 463)
+        let upperArm = 70 - 18 * p   // elbows flare out at the bottom, so the upper arm looks shorter from the side
+
+        drawChair(c, dark: dark)
+
+        // Back to front: far arm, far leg, head and torso, near leg, waistband, near arm.
+        drawPushUpArm(c, shoulder: CGPoint(x: shoulder.x - 12, y: shoulder.y), hand: CGPoint(x: hand.x - 12, y: hand.y),
+                      upperArm: upperArm, far: true)
+        let farOffset = { (point: CGPoint) in CGPoint(x: point.x - 3, y: point.y - 5) }
+        drawPushUpLeg(c, ankle: farOffset(ankle), knee: farOffset(knee), hip: farOffset(hip), angle: angle,
+                      colors: .far, shorts: pushUpFarShorts, shortsColor: 0x197C6E)
+
+        let body = c.moved(hip.x, hip.y, rotated: angle)
+        drawHead(body.moved(3, -133, rotated: -25))
+        body.fill(torso, Ink.skin)
+        body.fill(chest, Ink.glow, opacity: 0.3 + 0.7 * p)
+        body.line(torsoLines, Ink.skinShade, width: 2)
+        body.fill(chestHair, Ink.hair, opacity: 0.3)
+        body.line(chestCurls, Ink.hair, width: 1.5, opacity: 0.75)
+        body.fill(shortsTop, Ink.shorts)
+
+        drawPushUpLeg(c, ankle: ankle, knee: knee, hip: hip, angle: angle,
+                      colors: .near, shorts: pushUpShorts, shortsColor: Ink.shorts)
+        body.fill(pushUpBand, Ink.shortsDark)
+        drawPushUpArm(c, shoulder: shoulder, hand: hand, upperArm: upperArm, far: false)
+    }
+
+    /// A side-on wooden chair facing right: back post at `backX`, front leg at `frontX`, seat top at `seatY`.
+    private static func drawChair(_ c: GraphicsContext, dark: Bool, seatY: Double = 350, frontX: Double = 164, backX: Double = 62,
+                                  stretcherY: Double = 428) {
+        let wood: UInt32 = dark ? 0x8C6A4C : 0xB98B5E
+        let woodShade: UInt32 = dark ? 0x6E5139 : 0x8C6440
+        let back = seatY - 110, floor = 469.0
+        c.fill(Path(roundedRect: CGRect(x: backX, y: back, width: 11, height: floor - back), cornerRadius: 3), woodShade)
+        c.fill(Path(roundedRect: CGRect(x: frontX, y: seatY + 10, width: 11, height: floor - seatY - 10), cornerRadius: 3), woodShade)
+        c.fill(Path(roundedRect: CGRect(x: backX + 4, y: stretcherY, width: frontX - backX + 2, height: 7), cornerRadius: 3), woodShade)
+        c.fill(Path(roundedRect: CGRect(x: backX + 4, y: back + 22, width: 7, height: back < 250 ? 70 : 62), cornerRadius: 3), wood)
+        c.fill(Path(roundedRect: CGRect(x: backX - 6, y: seatY, width: 126, height: 12), cornerRadius: 4), wood)
+    }
+
+    private static func drawPushUpLeg(_ c: GraphicsContext, ankle: CGPoint, knee: CGPoint, hip: CGPoint, angle: Double,
+                                      colors: LegColors, shorts: Path, shortsColor: UInt32) {
+        let shinContext = c.moved(knee.x, knee.y, rotated: angle)
+        shinContext.fill(shin, colors.skin)
+        shinContext.fill(sock, colors.sock)
+
+        var footContext = c.moved(ankle.x, ankle.y, rotated: angle)
+        footContext.translateBy(x: -330, y: -440)   // the boot is drawn around an ankle at (330, 440)
+        footContext.fill(boot, colors.boot)
+        footContext.fill(sole, colors.sole)
+
+        let thighContext = c.moved(hip.x, hip.y, rotated: angle)
+        thighContext.fill(thigh, colors.skin)
+        thighContext.fill(shorts, shortsColor)
+    }
+
+    /// Upper arm and forearm meet at an elbow found by two-bone IK, bending back toward the feet.
+    private static func drawPushUpArm(_ c: GraphicsContext, shoulder: CGPoint, hand: CGPoint, upperArm: Double, far: Bool) {
+        let forearmLength = 66.0
+        let dx = Double(hand.x - shoulder.x), dy = Double(hand.y - shoulder.y)
+        let reach: Double = min(upperArm + forearmLength - 0.01, (dx * dx + dy * dy).squareRoot())
+        let toHand = atan2(dy, dx)
+        let bend = acos(min(1, max(-1, (upperArm * upperArm + reach * reach - forearmLength * forearmLength) / (2 * upperArm * reach))))
+        let elbow = CGPoint(x: Double(shoulder.x) + upperArm * cos(toHand + bend),
+                            y: Double(shoulder.y) + upperArm * sin(toHand + bend))
+
+        func bone(_ from: CGPoint, _ to: CGPoint) -> Path {
+            var path = Path()
+            path.move(to: from)
+            path.addLine(to: to)
+            return path
+        }
+        c.line(bone(shoulder, elbow), far ? Ink.skinShade : Ink.armSkin, width: 26)
+        c.line(bone(elbow, CGPoint(x: hand.x, y: hand.y - 4)), far ? Ink.skinShade : Ink.forearm, width: 21)
+        let palm = c.moved(hand.x, hand.y)
+        palm.fill(flatHand, far ? Ink.skinShade : Ink.skin)
+        if !far { palm.line(flatFingers, Ink.skinShade, width: 1.5) }
+    }
+
+    // MARK: Concentration curl
+
+    static let seatedBand = P("M-25 -30 L23 -30 L23 -19 L-25.5 -19Z")
+    static let restingHand = Path(roundedRect: CGRect(x: -6, y: -9, width: 24, height: 19), cornerRadius: 7)
+    static let restingKnuckles = P("M3 -6 Q6 -9 9 -6 M9 -6 Q12 -9 15 -6 M3 -1 Q6 -4 9 -1 M9 -1 Q12 -4 15 -1 M16 -6 L16 8")
+    static let curlHand = Path(roundedRect: CGRect(x: -11, y: -9.5, width: 22, height: 19), cornerRadius: 7)
+
+    /// Seated on a chair, leaning forward 38°. The working (near) arm's elbow is braced on the inside of the
+    /// near thigh, so the arm hangs and curls between the legs: the near leg is drawn last, in front of it.
+    static func drawConcentrationCurl(_ root: GraphicsContext, p: Double, dark: Bool) {
+        ChipDrawing.background(root, dark: dark, shadowX: 330, shadowRX: 140)
+        let c = root.moved(40, 30)
+
+        let r = Double.pi / 180
+        let lean = 38.0, shinAngle = 3.0
+        let knee = CGPoint(x: 330 + 95 * sin(shinAngle * r), y: 440 - 95 * cos(shinAngle * r))
+        let hip = CGPoint(x: knee.x - 100, y: knee.y)
+        let shoulder = CGPoint(x: Double(hip.x) + 118 * sin(lean * r), y: Double(hip.y) - 118 * cos(lean * r))
+        let elbow = CGPoint(x: knee.x - 32, y: knee.y - 22)
+        let forearmAngle = (90 - 150 * p) * r                 // hanging straight down → curled up to the shoulder
+        let hand = CGPoint(x: Double(elbow.x) + 64 * cos(forearmAngle), y: Double(elbow.y) + 64 * sin(forearmAngle))
+        let turn = (20 + 50 * p) * r                          // a moderate wrist turn as he curls
+        let farShoulder = CGPoint(x: shoulder.x - 8, y: shoulder.y + 2)
+        let farHand = CGPoint(x: knee.x - 8, y: knee.y - 27)
+
+        drawChair(c, dark: dark, seatY: 369, frontX: 262, backX: 160, stretcherY: 436)
+
+        // Back to front: far leg, far arm (mostly behind the body), torso and head, working arm, near leg.
+        drawSeatedLeg(c.moved(12, -3), knee: knee, hip: hip, shinAngle: shinAngle, colors: .far, shortsColor: 0x197C6E)
+        c.line(bone(farShoulder, farHand), 0xC4875A, width: 23)
+        let restingHandContext = c.moved(farHand.x, farHand.y)
+        restingHandContext.fill(restingHand, 0xCF9468)
+        restingHandContext.line(restingKnuckles, 0xA86F45, width: 1.5)
+
+        let body = c.moved(hip.x, hip.y, rotated: lean)
+        drawHead(body.moved(3, -133, rotated: -lean * 0.25))
+        body.fill(torso, Ink.skin)
+        body.line(torsoLines, Ink.skinShade, width: 2)
+        body.fill(chestHair, Ink.hair, opacity: 0.3)
+        body.line(chestCurls, Ink.hair, width: 1.5, opacity: 0.75)
+        body.fill(shortsTop, Ink.shorts)
+        body.fill(seatedBand, Ink.shortsDark)
+
+        c.line(bone(shoulder, elbow), Ink.armSkin, width: 26)
+        let middle = CGPoint(x: (shoulder.x + elbow.x) / 2, y: (shoulder.y + elbow.y) / 2)
+        let upperArmTilt = atan2(Double(elbow.x - shoulder.x), Double(shoulder.y - elbow.y)) / r
+        c.moved(middle.x, middle.y, rotated: upperArmTilt)
+            .fill(Path(ellipseIn: CGRect(x: -1, y: -20, width: 14, height: 40)), Ink.glow, opacity: 0.3 + 0.7 * p)
+        c.line(bone(elbow, hand), Ink.forearm, width: 21)
+
+        let across = cos(turn), endOn = sin(turn), offset = 26.5 * across
+        let bell = c.moved(hand.x, hand.y, rotated: forearmAngle / r - 90)
+        bell.fill(Front.plate(centerX: -offset, endOn: endOn, scale: 0.96), Ink.plate)
+        let barWidth = 44 * abs(across)
+        bell.fill(Path(CGRect(x: -barWidth / 2, y: -3.5, width: barWidth, height: 7)), Ink.bar)
+        bell.fill(curlHand, Ink.skin)
+        bell.fill(Front.plate(centerX: offset, endOn: endOn, scale: 1.04), Ink.plate)
+        if endOn > 0.35 {
+            bell.fill(Front.plate(centerX: offset, endOn: endOn, scale: 0.62), 0x3B4F57, opacity: (endOn - 0.35) / 0.65)
+        }
+
+        drawSeatedLeg(c, knee: knee, hip: hip, shinAngle: shinAngle, colors: .near, shortsColor: Ink.shorts)
+    }
+
+    // MARK: Single-leg glute bridge
+
+    /// Rotation (degrees) that turns a shape's local +y to point from `a` to `b`.
+    private static func toward(_ a: CGPoint, _ b: CGPoint) -> Double {
+        atan2(-Double(b.x - a.x), Double(b.y - a.y)) * 180 / .pi
+    }
+
+    /// Lying on his back, shoulders on the floor. The hips rise 25° about the shoulders; the near foot stays
+    /// planted (knee by two-bone IK) while the far leg is held straight in line with the working thigh.
+    static func drawSingleLegGluteBridge(_ root: GraphicsContext, p: Double, dark: Bool) {
+        ChipDrawing.background(root, dark: dark, shadowX: 310, shadowRX: 200)
+        let c = root.moved(30, 30)
+
+        let r = Double.pi / 180
+        let shoulder = CGPoint(x: 180, y: 442), ankle = CGPoint(x: 407, y: 440)
+        let lift = 25 * p * r
+        let hip = CGPoint(x: 180 + 118 * cos(lift), y: 442 - 118 * sin(lift))
+        let dx = Double(ankle.x - hip.x), dy = Double(ankle.y - hip.y)
+        let reach = min(194.9, (dx * dx + dy * dy).squareRoot())
+        let aim = atan2(dy, dx), bend = acos((10000 + reach * reach - 9025) / (200 * reach))
+        let knee = CGPoint(x: Double(hip.x) + 100 * cos(aim - bend), y: Double(hip.y) + 100 * sin(aim - bend))
+
+        // Free leg: same thigh angle as the planted one, knee straight, foot flexed.
+        let ux = Double(knee.x - hip.x) / 100, uy = Double(knee.y - hip.y) / 100
+        let freeHip = CGPoint(x: hip.x - 4, y: hip.y - 6)
+        let freeKnee = CGPoint(x: Double(freeHip.x) + 100 * ux, y: Double(freeHip.y) + 100 * uy)
+        let freeAnkle = CGPoint(x: Double(freeKnee.x) + 95 * ux, y: Double(freeKnee.y) + 95 * uy)
+        let far = LegColors.far
+        c.moved(freeKnee.x, freeKnee.y, rotated: toward(freeKnee, freeAnkle)).fill(shin, far.skin)
+        c.moved(freeKnee.x, freeKnee.y, rotated: toward(freeKnee, freeAnkle)).fill(sock, far.sock)
+        var freeFoot = c.moved(freeAnkle.x, freeAnkle.y, rotated: toward(.zero, CGPoint(x: ux, y: uy)))
+        freeFoot.translateBy(x: -330, y: -440)
+        freeFoot.fill(boot, far.boot)
+        freeFoot.fill(sole, far.sole)
+        let freeThigh = c.moved(freeHip.x, freeHip.y, rotated: toward(freeHip, freeKnee))
+        freeThigh.fill(thigh, far.skin)
+        freeThigh.fill(legShorts, 0x197C6E)
+
+        // Torso and head, lying back toward the shoulders.
+        let body = c.moved(hip.x, hip.y, rotated: toward(hip, shoulder) + 180)
+        drawHead(body.moved(3, -133))
+        body.fill(torso, Ink.skin)
+        body.line(torsoLines, Ink.skinShade, width: 2)
+        body.fill(chestHair, Ink.hair, opacity: 0.3)
+        body.line(chestCurls, Ink.hair, width: 1.5, opacity: 0.75)
+        body.fill(shortsTop, Ink.shorts)
+
+        // Working leg, with the hamstrings glowing on the side of the thigh that faces the floor.
+        let near = LegColors.near
+        let shinContext = c.moved(knee.x, knee.y, rotated: toward(knee, ankle))
+        shinContext.fill(shin, near.skin)
+        shinContext.fill(sock, near.sock)
+        c.fill(boot, near.boot)
+        c.fill(sole, near.sole)
+        let thighAngle = toward(hip, knee)
+        let thighContext = c.moved(hip.x, hip.y, rotated: thighAngle)
+        thighContext.fill(thigh, near.skin)
+        let hamstringX: Double = cos(thighAngle * r) > 0 ? 9 : -9
+        thighContext.fill(Path(ellipseIn: CGRect(x: hamstringX - 9, y: 46, width: 18, height: 44)), Ink.glow, opacity: 0.3 + 0.7 * p)
+        thighContext.fill(legShorts, near.shorts)
+
+        body.fill(seatedBand, Ink.shortsDark)
+        body.fill(Path(ellipseIn: CGRect(x: -25, y: -14, width: 26, height: 36)), Ink.glow, opacity: 0.25 + 0.6 * p)
+
+        // Near arm flat on the floor, in front of the hips.
+        let armTop = CGPoint(x: 182, y: 446), elbow = CGPoint(x: 242, y: 456), hand = CGPoint(x: 302, y: 457)
+        c.line(bone(armTop, elbow), Ink.armSkin, width: 24)
+        c.line(bone(elbow, hand), Ink.forearm, width: 21)
+        c.fill(Path(roundedRect: CGRect(x: hand.x - 6, y: hand.y - 9, width: 26, height: 17), cornerRadius: 7), Ink.skin)
+    }
+
+    private static func bone(_ from: CGPoint, _ to: CGPoint) -> Path {
+        var path = Path()
+        path.move(to: from)
+        path.addLine(to: to)
+        return path
+    }
+
+    /// Shin straight down from the knee to the planted boot, thigh level from the hip to the knee.
+    private static func drawSeatedLeg(_ c: GraphicsContext, knee: CGPoint, hip: CGPoint, shinAngle: Double,
+                                      colors: LegColors, shortsColor: UInt32) {
+        let shinContext = c.moved(knee.x, knee.y, rotated: shinAngle)
+        shinContext.fill(shin, colors.skin)
+        shinContext.fill(sock, colors.sock)
+        c.fill(boot, colors.boot)
+        c.fill(sole, colors.sole)
+        let thighContext = c.moved(hip.x, hip.y, rotated: -90)
+        thighContext.fill(thigh, colors.skin)
+        thighContext.fill(legShorts, shortsColor)
     }
 
     private static func drawArm(_ c: GraphicsContext, far: Bool) {
