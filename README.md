@@ -11,7 +11,7 @@ A personal home-workout app for iPhone, built with SwiftUI. FitForge builds your
 - **First-time setup:** goal type and focus areas, starting stats, targets, equipment, ability, schedule (days per week and workout length) and your "why"
 - **Apple Health integration:** latest weight, body fat %, height and birthday read automatically (e.g. from a smart scale)
 - **Goal timeline estimates** at a healthy, sustainable pace
-- **Exercise library:** 111 exercises (compound lifts, arms, shoulders, calves, core and cardio finishers) tagged by movement, muscles, difficulty, equipment, dumbbell weight range and joint cautions
+- **Exercise library:** 112 exercises (compound lifts, arms, shoulders, calves, core and cardio finishers) tagged by movement, muscles, difficulty, equipment, dumbbell weight range and joint cautions
 - **Plans for 2–6 days a week:** full body (2–3 days), upper/lower (4), upper/lower plus full body (5), or push/pull/legs (6)
 - **Workout length (20/25/30/45/60 min):** sets how many exercises each workout gets; longer workouts add an extra set on the main lifts and, for fat-loss goals, a short cardio finisher. 25 is a stepping stone: one more exercise than 20, without 30's extra sets for focus areas
 - **Quiet workouts:** for apartments or a sleeping household (set in setup or Profile → Schedule, with a quick Quiet mode switch on the Workout tab). Jumping and pounding exercises (squat jumps, jumping jacks, fast mountain climbers, burpees, jump rope, ball slams) are left out and replaced by quiet versions that still raise your heart rate: step jacks, high-knee march, slow mountain climbers and no-jump burpees. Harder-exercise offers and What to get next respect it too
@@ -19,6 +19,7 @@ A personal home-workout app for iPhone, built with SwiftUI. FitForge builds your
 - **Focus areas (up to 3):** chosen muscles (arms, chest, shoulders, back, abs, glutes, legs) move up in each workout, get added where they fit, and get an extra set from 30 minutes; a belly-fat focus keeps core work in every session and adds a cardio finisher. Each day's first two main lifts always stay, so the plan stays balanced
 - **Weekly rotation** mapped onto your chosen workout days
 - **Muscle targets:** each day shows which muscle groups it works, and each exercise lists the muscles it trains
+- **Chip, the exercise demo guy:** an animated cartoon character (moustache, textured crop, teal shorts, hex dumbbells) at the top of the exercise screen, showing the movement on a smooth 4-second rep while the worked muscle glows amber at peak effort. Drawn natively with SwiftUI Canvas from his design file's shapes, on a mint card that deepens in dark mode; tap to pause, and Reduce Motion shows a still peak pose. So far: Dumbbell Curl and Hammer Curl (front view, upright dumbbells for the hammer grip) and the new Dumbbell Squat (side view); other exercises keep their icon. In guided workouts he demos the move on the Ready screen before the first set of each exercise he knows, and previews it under Up next during the rest before it (with a smaller rest ring); mid-set he stays out of the way, and he steps aside automatically when the screen is too short (small phones, landscape)
 - **Guided workout mode:** start set → rest countdown → Ready, with skip set, skip exercise, pause, ±15s rest and a reps adjuster
 - **Voice coach:** spoken prompts that duck your music, with a choice of any installed voice (Premium and Enhanced voices supported)
 - **Haptics and alerts:** countdown taps for the last 3 seconds, plus a notification when rest ends if the phone is locked
@@ -34,6 +35,7 @@ A personal home-workout app for iPhone, built with SwiftUI. FitForge builds your
 - **Progression:** when every set of an exercise reached the top of its rep range, the next workout suggests the next weight up ("Try 20 lb")
 - **Outgrown weights:** hitting the top of the range with your heaviest weight two workouts in a row marks the exercise as outgrown; it switches to slow 3-second lowering and 10–15 reps (shown on screen and spoken by the coach) until heavier weights are added
 - **Body composition charts:** smart scale extras (muscle mass, fat-free mass, skeletal muscle, subcutaneous fat, body water, protein, bone mass, BMR, metabolic age, plus visceral fat) can be logged on weigh-in day and charted in the Progress tab's Body card; "See all scale readings" shows the latest of each with the change since your first entry
+- **Exercise library** (Profile → Exercises): every exercise grouped by movement, easiest first, with search and an All / Can do now switch. Each row shows level and equipment, greys out ones your equipment, joints or quiet mode leave out, and badges the ones Chip demonstrates. Tap any exercise for the full how-to screen, with sets and reps worked out for your profile
 - **What to get next** (Profile → Equipment): which heavier weights you need and for which exercises, then the equipment that would add the most exercises for your level and focus areas, with rough Canadian prices
 - **Focus area limit by workout length:** 3 focus areas for 20–30 minute workouts, 4 at 45, 5 at 60; if there are ever more than fit, they take turns across the week. The picker notes areas that are already a main lift in every workout (e.g. glutes and legs on the 3-day plan)
 - **Apple Watch app:** starting a workout on the iPhone launches FitForge on the Watch, which runs a real workout session and streams live heart rate and calories to the phone's workout screen. The Watch saves the workout to Apple Health with Apple-measured calories and heart rate (no phone estimate or duplicate workout). If the Watch stops recording partway (the app was closed or lost its connection) and hasn't been heard from in the last 2 minutes, or only joined for less than half the workout, the phone ignores its numbers, uses its own calorie estimate and saves the full workout to Health itself
@@ -117,6 +119,7 @@ FitForge/
     ├── History/                 Past workouts, workout details and weigh-ins
     ├── Measurements/            Body silhouette, measurement entry and progress
     ├── Profile/                 Profile, section editors, voice picker and backup
+    ├── Chip/                    Chip the demo character: SVG path reader, drawings and poses, animated view
     └── Shared/                  Reusable components
 ```
 

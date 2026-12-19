@@ -39,6 +39,12 @@ enum ExerciseLibrary {
             pattern: .squat, difficulty: .intermediate, equipment: [.kettlebell], weightRange: 10...70
         ),
         Exercise(
+            id: "db-squat", name: "Dumbbell Squat",
+            summary: "A squat holding a dumbbell in each hand at your sides.",
+            cues: ["Dumbbells at your sides, arms long", "Sit your hips back and down, chest up", "Push through your whole foot to stand"],
+            pattern: .squat, difficulty: .intermediate, equipment: [.dumbbells], weightRange: 10...50
+        ),
+        Exercise(
             id: "pause-goblet-squat", name: "Pause Goblet Squat",
             summary: "A goblet squat with a 2-second pause at the bottom. Much harder than it sounds.",
             cues: ["Lower under control", "Hold 2 seconds at the bottom — stay tight", "Stand up fast"],

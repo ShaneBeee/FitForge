@@ -175,10 +175,27 @@ struct GuidedWorkoutView: View {
                     workingRepsDisplay(current)
                 }
             case .resting:
-                VStack(spacing: 16) {
-                    TimerRing(engine: engine, label: "Rest", size: ringSize)
-                    if showsUpNext {
-                        upNext(current)
+                if showsUpNext, engine.isStartOfExercise, let demo = ChipDemo.forExercise(current.exercise.id) {
+                    // A new exercise is next: Chip previews it under the countdown, with a smaller ring.
+                    // If that doesn't fit the screen, fall back to the usual layout.
+                    ViewThatFits(in: .vertical) {
+                        VStack(spacing: 12) {
+                            TimerRing(engine: engine, label: "Rest", size: ringSize * 0.72)
+                            upNext(current)
+                            ChipView(demo: demo)
+                                .frame(width: 220, height: 176)
+                        }
+                        VStack(spacing: 16) {
+                            TimerRing(engine: engine, label: "Rest", size: ringSize)
+                            upNext(current)
+                        }
+                    }
+                } else {
+                    VStack(spacing: 16) {
+                        TimerRing(engine: engine, label: "Rest", size: ringSize)
+                        if showsUpNext {
+                            upNext(current)
+                        }
                     }
                 }
             case .finished:
@@ -187,7 +204,25 @@ struct GuidedWorkoutView: View {
         }
     }
 
+    /// Before a set. On the first set of an exercise Chip knows, he demos it above the details
+    /// (left out if the screen is too short for both).
+    @ViewBuilder
     private func readyDisplay(_ current: PlannedExercise) -> some View {
+        if engine.isStartOfExercise, let demo = ChipDemo.forExercise(current.exercise.id) {
+            ViewThatFits(in: .vertical) {
+                VStack(spacing: 12) {
+                    ChipView(demo: demo)
+                        .frame(width: 260, height: 208)
+                    readyDetails(current)
+                }
+                readyDetails(current)
+            }
+        } else {
+            readyDetails(current)
+        }
+    }
+
+    private func readyDetails(_ current: PlannedExercise) -> some View {
         VStack(spacing: 12) {
             Text("SET \(engine.setIndex + 1) OF \(current.sets)")
                 .font(.headline)

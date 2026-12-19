@@ -12,9 +12,15 @@ struct ExerciseDetailView: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: 20) {
                     VStack(alignment: .leading, spacing: 8) {
-                        Image(systemName: exercise.pattern.systemImage)
-                            .font(.system(size: 40))
-                            .foregroundStyle(Theme.gradient)
+                        if let demo = ChipDemo.forExercise(exercise.id) {
+                            // Chip shows how it's done, with the worked muscle lighting up.
+                            ChipView(demo: demo)
+                                .padding(.bottom, 8)
+                        } else {
+                            Image(systemName: exercise.pattern.systemImage)
+                                .font(.system(size: 40))
+                                .foregroundStyle(Theme.gradient)
+                        }
                         Text(exercise.name)
                             .font(.largeTitle.weight(.bold))
                         Text(exercise.summary)

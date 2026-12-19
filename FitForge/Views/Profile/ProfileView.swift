@@ -120,6 +120,18 @@ struct ProfileView: View {
                     Text("New phases unlock on the dashboard as you progress. Going back is fine if a phase feels like too much — you can move up again from the dashboard once it's unlocked.")
                 }
 
+                Section {
+                    NavigationLink {
+                        ExerciseLibraryView(profile: profile)
+                    } label: {
+                        Label("Exercise library", systemImage: "books.vertical.fill")
+                    }
+                } header: {
+                    Text("Exercises")
+                } footer: {
+                    Text("Every exercise in FitForge, with how to do each one. Ones your equipment or settings leave out are greyed.")
+                }
+
                 Section("Coach") {
                     NavigationLink {
                         VoicePickerView()
