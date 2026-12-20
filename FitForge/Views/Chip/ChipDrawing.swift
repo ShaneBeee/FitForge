@@ -130,7 +130,7 @@ fileprivate extension Color {
 
 private enum Front {
     typealias Ink = ChipDrawing.Ink
-    static let P = ChipDrawing.P
+    static func P(_ d: String) -> Path { ChipDrawing.P(d) }
 
     // Leg (drawn twice, the second mirrored)
     static let leg = P("M297 335 C296 360 304 378 305 392 C298 410 302 435 309 462 L325 462 C328 440 334 415 328 392 C332 375 336 355 336 335Z")
@@ -343,7 +343,7 @@ private enum Front {
 
 private enum Side {
     typealias Ink = ChipDrawing.Ink
-    static let P = ChipDrawing.P
+    static func P(_ d: String) -> Path { ChipDrawing.P(d) }
 
     /// Near leg in full colour; the far leg is darker and has no muscle glow.
     struct LegColors {

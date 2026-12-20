@@ -126,6 +126,11 @@ struct ProfileView: View {
                     } label: {
                         Label("Exercise library", systemImage: "books.vertical.fill")
                     }
+                    NavigationLink {
+                        Chip3DLabView()
+                    } label: {
+                        Label("Chip 3D (test)", systemImage: "cube.transparent")
+                    }
                 } header: {
                     Text("Exercises")
                 } footer: {
