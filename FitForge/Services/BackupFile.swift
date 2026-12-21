@@ -59,6 +59,9 @@ struct ProfileRecord: Codable {
     var phaseStartedDate: Date?
     var levelBoostsRaw: [String]
     var graduationSnoozesRaw: [String]
+    /// Added later, so optional (older backups don't have them).
+    var exerciseSwapsRaw: [String]?
+    var oneTimeSwapsRaw: [String]?
     var equipment: [EquipmentRecord]
 
     init(_ p: UserProfile) {
@@ -91,6 +94,8 @@ struct ProfileRecord: Codable {
         phaseStartedDate = p.phaseStartedDate
         levelBoostsRaw = p.levelBoostsRaw
         graduationSnoozesRaw = p.graduationSnoozesRaw
+        exerciseSwapsRaw = p.exerciseSwapsRaw
+        oneTimeSwapsRaw = p.oneTimeSwapsRaw
         equipment = (p.equipment ?? []).sorted { $0.addedDate < $1.addedDate }.map { EquipmentRecord($0) }
     }
 
@@ -126,6 +131,8 @@ struct ProfileRecord: Codable {
         p.phaseStartedDate = phaseStartedDate
         p.levelBoostsRaw = levelBoostsRaw
         p.graduationSnoozesRaw = graduationSnoozesRaw
+        p.exerciseSwapsRaw = exerciseSwapsRaw ?? []
+        p.oneTimeSwapsRaw = oneTimeSwapsRaw ?? []
         context.insert(p)
 
         let items = equipment.map { $0.makeModel() }

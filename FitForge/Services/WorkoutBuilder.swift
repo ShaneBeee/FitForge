@@ -171,6 +171,8 @@ struct PlannedExercise: Identifiable, Hashable {
     var isWeightIncrease = false
     /// Outgrown the heaviest weight owned: lower slowly (3 seconds) with more reps instead.
     var isSlowTempo = false
+    /// When the user swapped this in: the ID of the exercise the plan picked.
+    var swappedFromID: String? = nil
 
     var id: String { exercise.id }
 
@@ -244,6 +246,7 @@ enum WorkoutBuilder {
     /// `history` (past workouts) lets it suggest the weight used last time, or a step up.
     static func buildWeek(for profile: UserProfile, history: [WorkoutSession] = []) -> [PlannedWorkout] {
         var weekUsed: Set<String> = []
+        var barUsed = false
         let recentUses = WeightProgression.recentUses(in: history)
 
         return WorkoutPlans.days(for: profile).enumerated().map { dayIndex, day in
@@ -252,9 +255,23 @@ enum WorkoutBuilder {
 
             var exercises: [PlannedExercise] = []
             for (index, pattern) in plan.slots.enumerated() {
-                let exercise = pick(pattern, for: profile, avoiding: weekUsed, excluding: dayUsed)
+                var picked: Exercise?
+                // With a pull-up bar, the week's first pull slot goes to the bar, on its own ladder.
+                if pattern == .pull, !barUsed, let bar = barExercise(for: profile, history: history, excluding: dayUsed) {
+                    picked = bar
+                    barUsed = true
+                }
+                picked = picked ?? pick(pattern, for: profile, avoiding: weekUsed, excluding: dayUsed)
                     ?? fallback(for: pattern).flatMap { pick($0, for: profile, avoiding: weekUsed, excluding: dayUsed) }
-                guard let exercise else { continue }
+                guard var exercise = picked else { continue }
+                // The user's swap for this exercise, if it still fits (equipment, joints, not already today).
+                var swappedFrom: String?
+                if let targetID = profile.swapTarget(for: exercise.id, dayID: day.id, history: history),
+                   let replacement = ExerciseLibrary.exercise(id: targetID),
+                   isAvailable(replacement, for: profile), !dayUsed.contains(replacement.id) {
+                    swappedFrom = exercise.id
+                    exercise = replacement
+                }
                 dayUsed.insert(exercise.id)
                 weekUsed.insert(exercise.id)
                 var planned = prescribe(
@@ -263,6 +280,7 @@ enum WorkoutBuilder {
                     isMainLift: index < 2,
                     isFocus: plan.focus.contains(exercise.pattern)
                 )
+                planned.swappedFromID = swappedFrom
                 // Holds you've been completing get longer (up to a minute).
                 if exercise.measure == .time, exercise.pattern != .carry, let base = planned.seconds {
                     planned.seconds = ExerciseProgression.holdSeconds(for: exercise.id, base: base, history: history)
@@ -402,12 +420,79 @@ enum WorkoutBuilder {
         let pool = fresh.isEmpty ? candidates : fresh
 
         let atOrBelow = pool.filter { $0.difficulty <= userLevel }
-        if let best = atOrBelow.map(\.difficulty).max() {
-            // Among the hardest suitable options, library order decides.
-            return atOrBelow.first { $0.difficulty == best }
+        if let best = atOrBelow.map({ effectiveDifficulty(of: $0, userLevel: userLevel) }).max() {
+            let top = atOrBelow.filter { effectiveDifficulty(of: $0, userLevel: userLevel) == best }
+            // Best fit first; library order breaks any tie that's left.
+            return top.enumerated().max { lhs, rhs in
+                let (l, r) = (fitScore(lhs.element, for: pattern), fitScore(rhs.element, for: pattern))
+                return l != r ? l < r : lhs.offset > rhs.offset
+            }?.element
         }
         // Nothing easy enough — use the easiest available.
         return pool.min { $0.difficulty < $1.difficulty }
+    }
+
+    /// Weighted exercises get harder by adding weight, not by switching exercise, so they count one
+    /// level above their listed difficulty (up to the user's level). That keeps presses and rows in the
+    /// plan as the user moves up, instead of only harder bodyweight variations.
+    static func effectiveDifficulty(of exercise: Exercise, userLevel: Difficulty) -> Difficulty {
+        guard exercise.equipment.contains(where: \.hasWeight) else { return exercise.difficulty }
+        let raised = Difficulty(rawValue: min(exercise.difficulty.rawValue + 1, Difficulty.advanced.rawValue)) ?? exercise.difficulty
+        return min(raised, userLevel)
+    }
+
+    /// How well an exercise suits a slot, for choosing between equally hard options:
+    /// works the slot's main muscle first, uses weights, uses the bench, and is a press or row rather than a fly.
+    static func fitScore(_ exercise: Exercise, for pattern: MovementPattern) -> Int {
+        var score = 0
+        if exercise.muscles.first == pattern.muscles.first { score += 4 }
+        if exercise.equipment.contains(where: \.hasWeight) { score += 2 }
+        if exercise.equipment.contains(.bench) { score += 1 }
+        if exercise.id.contains("fly") { score -= 2 }
+        return score
+    }
+
+    // MARK: - Pull-up bar
+
+    /// Pull-up bar exercises from easiest to hardest. Each step unlocks when the one before it is easy
+    /// (every set at the top, two workouts in a row), so nobody is handed full pull-ups on day one.
+    static let barLadder = ["dead-hang", "scapular-pull-up", "pull-up-negative", "chin-up", "pull-up"]
+
+    /// The pull-up bar exercise for this week, or nil without a bar.
+    static func barExercise(for profile: UserProfile, history: [WorkoutSession], excluding dayUsed: Set<String> = []) -> Exercise? {
+        let ladder = barLadder.compactMap(ExerciseLibrary.exercise(id:)).filter { isAvailable($0, for: profile) }
+        guard !ladder.isEmpty else { return nil }
+        let done = ladder.lastIndex { step in
+            history.contains { session in (session.sets ?? []).contains { $0.exerciseID == step.id && !$0.wasSkipped } }
+        }
+        var index = done ?? 0
+        if let done, done + 1 < ladder.count, ExerciseProgression.isEasy(ladder[done], history: history) {
+            index = done + 1
+        }
+        return dayUsed.contains(ladder[index].id) ? nil : ladder[index]
+    }
+
+    // MARK: - Swapping
+
+    /// Exercises that could replace one in a workout: same movement, or the same main muscle,
+    /// that fit the user's equipment and joints and aren't already in that workout.
+    static func swapOptions(for planned: PlannedExercise, in workout: PlannedWorkout, profile: UserProfile) -> [Exercise] {
+        let current = planned.exercise
+        let inWorkout = Set(workout.exercises.map(\.exercise.id))
+        return ExerciseLibrary.all
+            .filter { candidate in
+                candidate.id != current.id
+                    && !inWorkout.contains(candidate.id)
+                    && candidate.pattern != .conditioning
+                    && (candidate.pattern == current.pattern || candidate.muscles.first == current.muscles.first)
+                    && isAvailable(candidate, for: profile)
+            }
+            .sorted { lhs, rhs in
+                if (lhs.pattern == current.pattern) != (rhs.pattern == current.pattern) { return lhs.pattern == current.pattern }
+                let l = abs(lhs.difficulty.rawValue - current.difficulty.rawValue)
+                let r = abs(rhs.difficulty.rawValue - current.difficulty.rawValue)
+                return l != r ? l < r : lhs.name < rhs.name
+            }
     }
 
     /// Whether the user has the equipment (at a suitable weight) and no joint conflicts.
@@ -452,7 +537,9 @@ enum WorkoutBuilder {
             && ((minutes >= 45 && isMainLift) || (minutes >= 30 && isFocus) || (profile.phase == .push && isMainLift))
         let sets = extraSet ? 4 : 3
         // The Push phase trims rest a little for fat-loss goals.
-        let rest = (profile.phase == .push && goal != .buildMuscle) ? max(30, profile.restSeconds - 15) : profile.restSeconds
+        var rest = (profile.phase == .push && goal != .buildMuscle) ? max(30, profile.restSeconds - 15) : profile.restSeconds
+        // Big lifts (presses, rows, squats, lunges, hinges) get the full rest; small ones need less.
+        if !exercise.pattern.isBigLift { rest = max(min(rest, 45), rest - 30) }
 
         switch exercise.measure {
         case .time:
@@ -479,6 +566,16 @@ enum WorkoutBuilder {
                 goal == .loseFat ? 12...15 : 8...12
             }
             return PlannedExercise(exercise: exercise, sets: sets, reps: reps, seconds: nil, restSeconds: rest, isFocus: isFocus)
+        }
+    }
+}
+
+extension MovementPattern {
+    /// The big compound movements, which get the full rest between sets.
+    var isBigLift: Bool {
+        switch self {
+        case .squat, .lunge, .hinge, .push, .pull: true
+        default: false
         }
     }
 }

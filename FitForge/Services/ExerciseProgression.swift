@@ -63,6 +63,10 @@ enum ExerciseProgression {
                   let exercise = ExerciseLibrary.exercise(id: id),
                   !seenPatterns.contains(exercise.pattern),
                   isEasy(exercise, history: history),
+                  // The pull-up bar has its own ladder (WorkoutBuilder.barLadder).
+                  !exercise.equipment.contains(.pullUpBar),
+                  // Knee caution: lunges and split squats stay where they are.
+                  !(profile.jointCautions.contains(.knees) && exercise.pattern == .lunge),
                   !profile.isGraduationSnoozed(exercise.id),
                   let harder = harderOption(than: exercise, for: profile)
             else { continue }
@@ -74,7 +78,7 @@ enum ExerciseProgression {
 
     /// Bodyweight exercise with every set at the top two workouts in a row
     /// (or a hold done for the full minute twice).
-    private static func isEasy(_ exercise: Exercise, history: [WorkoutSession]) -> Bool {
+    static func isEasy(_ exercise: Exercise, history: [WorkoutSession]) -> Bool {
         // Weighted exercises move up by weight instead (WeightProgression).
         guard !exercise.equipment.contains(where: \.hasWeight), exercise.pattern != .carry else { return false }
 

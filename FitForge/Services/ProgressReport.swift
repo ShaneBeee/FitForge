@@ -600,6 +600,8 @@ enum ProgressReport {
             let ringDays: Int
             let resting: Double?
             let cardio: Double?
+            /// The current week, still under way: shown in the table but left out of trends.
+            let isPartial: Bool
         }
         var weeks: [Week] = []
         var weekStart = calendar.dateInterval(of: .weekOfYear, for: start)?.start ?? start
@@ -615,7 +617,8 @@ enum ProgressReport {
                 ringsClosed: rings.filter { $0 }.count,
                 ringDays: rings.count,
                 resting: average(inWeek.compactMap(\.restingHeartRate)),
-                cardio: average(inWeek.compactMap(\.cardioFitness))
+                cardio: average(inWeek.compactMap(\.cardioFitness)),
+                isPartial: weekEnd > .now
             )
             if week.calories != nil || week.steps != nil || week.resting != nil || week.ringDays > 0 {
                 weeks.append(week)
@@ -630,9 +633,15 @@ enum ProgressReport {
 
         // Trends worth calling out
         var trends: [String] = []
-        let restingWeeks = weeks.filter { $0.resting != nil }
+        // Full weeks only: a week that's only just started can swing the trend on a day or two of data.
+        let restingWeeks = weeks.filter { $0.resting != nil && !$0.isPartial }
         if let first = restingWeeks.first?.resting, let last = restingWeeks.last?.resting, restingWeeks.count > 1 {
-            trends.append("Resting heart rate went from about \(whole(first)) to \(whole(last)) bpm (weekly averages).")
+            let values = restingWeeks.compactMap(\.resting)
+            if abs(last - first) < 3 {
+                trends.append("Resting heart rate held steady at about \(whole(values.reduce(0, +) / Double(values.count))) bpm (full weeks only, \(values.map(whole).joined(separator: ", "))).")
+            } else {
+                trends.append("Resting heart rate went from about \(whole(first)) to \(whole(last)) bpm (full weeks only, \(values.map(whole).joined(separator: ", "))).")
+            }
         }
         let cardioReadings = days.compactMap { day in day.cardioFitness.map { (day.day, $0) } }
         if let first = cardioReadings.first, let last = cardioReadings.last {
@@ -642,8 +651,10 @@ enum ProgressReport {
                 trends.append("Cardio fitness (VO₂ max): \(num(first.1)) on \(day(first.0)).")
             }
         }
-        let allCalories = days.compactMap(\.activeCalories)
-        let allSteps = days.compactMap(\.steps)
+        // Today isn't over yet, so it's left out of the daily averages.
+        let fullDays = days.filter { !calendar.isDateInToday($0.day) }
+        let allCalories = fullDays.compactMap(\.activeCalories)
+        let allSteps = fullDays.compactMap(\.steps)
         if let calories = average(allCalories), let steps = average(allSteps) {
             trends.append("Across the period I averaged \(whole(calories)) active calories and \(whole(steps)) steps a day.")
         }
@@ -657,7 +668,7 @@ enum ProgressReport {
             widths: [1.4, 0.9, 0.9, 0.9, 0.8, 0.8, 0.9],
             rows: weeks.map { week in
                 [
-                    "Week of \(day(week.start))",
+                    "Week of \(day(week.start))" + (week.isPartial ? " (so far)" : ""),
                     week.calories.map(whole) ?? "—",
                     week.steps.map(whole) ?? "—",
                     week.exercise.map(whole) ?? "—",

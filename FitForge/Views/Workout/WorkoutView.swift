@@ -10,6 +10,9 @@ struct WorkoutView: View {
     @Environment(WatchWorkoutLink.self) private var watch
     @State private var selectedDayID: String?
     @State private var detail: PlannedExercise?
+    @State private var swapping: PlannedExercise?
+    /// Set when Swap is tapped inside the detail sheet; opens the swap sheet once that one closes.
+    @State private var pendingSwap: PlannedExercise?
     @State private var didSetInitialDay = false
     @State private var activeWorkout: WorkoutEngine?
     @Query private var sessions: [WorkoutSession]
@@ -58,6 +61,11 @@ struct WorkoutView: View {
                                 ExerciseRow(number: index + 1, planned: planned)
                             }
                             .buttonStyle(.plain)
+                            .contextMenu {
+                                Button("Swap exercise", systemImage: "arrow.triangle.2.circlepath") {
+                                    swapping = planned
+                                }
+                            }
                         }
                     }
                 }
@@ -65,8 +73,19 @@ struct WorkoutView: View {
                 .animation(.snappy, value: selectedDayID)
             }
             .navigationTitle("Workout")
-            .sheet(item: $detail) { planned in
-                ExerciseDetailView(planned: planned)
+            .sheet(item: $detail, onDismiss: {
+                if let pendingSwap { swapping = pendingSwap }
+                pendingSwap = nil
+            }) { planned in
+                ExerciseDetailView(planned: planned) {
+                    pendingSwap = planned
+                    detail = nil
+                }
+            }
+            .sheet(item: $swapping) { planned in
+                if let workout = selectedWorkout {
+                    SwapExerciseSheet(planned: planned, workout: workout, profile: profile)
+                }
             }
             .fullScreenCover(item: $activeWorkout) { engine in
                 GuidedWorkoutView(engine: engine)
@@ -245,6 +264,11 @@ struct ExerciseRow: View {
                 }
                 if planned.isSlowTempo {
                     SlowTempoTag()
+                }
+                if let original = planned.swappedFromID.flatMap(ExerciseLibrary.exercise(id:)) {
+                    Label("Swapped in for \(original.name)", systemImage: "arrow.triangle.2.circlepath")
+                        .font(.caption.weight(.semibold))
+                        .foregroundStyle(Theme.teal)
                 }
                 Text(planned.exercise.muscles.map(\.title).joined(separator: " · "))
                     .font(.caption.weight(.semibold))

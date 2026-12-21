@@ -63,6 +63,10 @@ enum WeightProgression {
             let current = options.min { abs($0 - last.weight) < abs($1 - last.weight) } ?? options[0]
             let heavier = options.first { $0 > current }
 
+            // Knee caution: lunges and split squats keep their weight (no automatic increases).
+            if profile.jointCautions.contains(.knees), exercise.pattern == .lunge {
+                return Suggestion(weight: current, isIncrease: false, isOutgrown: false)
+            }
             if last.hitTop, let heavier {
                 return Suggestion(weight: heavier, isIncrease: true, isOutgrown: false)
             }

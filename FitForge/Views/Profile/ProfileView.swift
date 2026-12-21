@@ -127,6 +127,15 @@ struct ProfileView: View {
                         Label("Exercise library", systemImage: "books.vertical.fill")
                     }
                     NavigationLink {
+                        SwappedExercisesView(profile: profile)
+                    } label: {
+                        LabeledContent {
+                            Text(profile.alwaysSwaps.isEmpty ? "None" : "\(profile.alwaysSwaps.count)")
+                        } label: {
+                            Label("Swapped exercises", systemImage: "arrow.triangle.2.circlepath")
+                        }
+                    }
+                    NavigationLink {
                         Chip3DLabView()
                     } label: {
                         Label("Chip 3D (test)", systemImage: "cube.transparent")

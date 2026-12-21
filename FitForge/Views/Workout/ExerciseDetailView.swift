@@ -3,6 +3,8 @@ import SwiftUI
 /// Full details for one exercise: what it is, how to do it, and what it needs.
 struct ExerciseDetailView: View {
     let planned: PlannedExercise
+    /// Shows a Swap button when set (from the workout list).
+    var onSwap: (() -> Void)? = nil
     @Environment(\.dismiss) private var dismiss
 
     private var exercise: Exercise { planned.exercise }
@@ -57,6 +59,16 @@ struct ExerciseDetailView: View {
                         LabeledContent("Level", value: exercise.difficulty.title)
                         Divider()
                         LabeledContent("Equipment", value: equipmentText)
+                    }
+
+                    if let onSwap {
+                        Button(action: onSwap) {
+                            Label("Swap exercise", systemImage: "arrow.triangle.2.circlepath")
+                                .frame(maxWidth: .infinity)
+                        }
+                        .buttonStyle(.bordered)
+                        .buttonBorderShape(.capsule)
+                        .controlSize(.large)
                     }
                 }
                 .padding()

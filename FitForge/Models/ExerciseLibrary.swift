@@ -189,7 +189,7 @@ enum ExerciseLibrary {
             id: "db-overhead-press", name: "Dumbbell Overhead Press",
             summary: "Press dumbbells overhead. Builds strong shoulders.",
             cues: ["Dumbbells at shoulder height, palms forward", "Brace your core — don't lean back", "Press straight up"],
-            pattern: .push, difficulty: .intermediate, equipment: [.dumbbells], weightRange: 8...40, cautions: [.shoulders], muscleOverride: [.shoulders, .triceps]
+            pattern: .shoulders, difficulty: .intermediate, equipment: [.dumbbells], weightRange: 8...40, cautions: [.shoulders], muscleOverride: [.shoulders, .triceps]
         ),
         Exercise(
             id: "decline-push-up", name: "Decline Push-Up",
@@ -201,13 +201,13 @@ enum ExerciseLibrary {
             id: "chair-dip", name: "Chair Dip",
             summary: "Dips off the edge of a chair. Targets the triceps.",
             cues: ["Hands on the chair edge, fingers forward", "Lower until elbows are about 90°", "Keep your back close to the chair"],
-            pattern: .push, difficulty: .advanced, equipment: [.chair], cautions: [.shoulders], muscleOverride: [.triceps, .chest, .shoulders]
+            pattern: .triceps, difficulty: .advanced, equipment: [.chair], cautions: [.shoulders], muscleOverride: [.triceps, .chest, .shoulders]
         ),
         Exercise(
             id: "pike-push-up", name: "Pike Push-Up",
             summary: "A push-up with your hips high. A bodyweight shoulder press.",
             cues: ["Hips up, body in an upside-down V", "Lower the top of your head toward the floor", "Press back up"],
-            pattern: .push, difficulty: .advanced, cautions: [.wrists, .shoulders], muscleOverride: [.shoulders, .triceps]
+            pattern: .shoulders, difficulty: .advanced, cautions: [.wrists, .shoulders], muscleOverride: [.shoulders, .triceps]
         ),
     ]
 

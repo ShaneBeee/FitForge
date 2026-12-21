@@ -59,6 +59,11 @@ final class UserProfile {
     var levelBoostsRaw: [String] = []
     /// "Not yet" answers to a harder-exercise offer: "exerciseID|seconds since 1970".
     var graduationSnoozesRaw: [String] = []
+    /// Exercises always swapped for another: "fromID>toID".
+    var exerciseSwapsRaw: [String] = []
+    /// One-time swaps for the next time a workout day is done: "dayID|seconds since 1970|fromID>toID".
+    /// Each one lapses once a workout of that day is finished after it was made.
+    var oneTimeSwapsRaw: [String] = []
 
     @Relationship(deleteRule: .cascade, inverse: \EquipmentItem.profile)
     var equipment: [EquipmentItem]? = []
@@ -138,6 +143,56 @@ final class UserProfile {
     func snoozeGraduation(_ exerciseID: String, now: Date = .now) {
         graduationSnoozesRaw.removeAll { $0.hasPrefix(exerciseID + "|") }
         graduationSnoozesRaw.append("\(exerciseID)|\(Int(now.timeIntervalSince1970))")
+    }
+
+    // MARK: - Swapped exercises
+
+    /// The exercise to use instead of `exerciseID` on a workout day, if the user swapped it.
+    /// One-time swaps win over always-swaps. `history` decides whether a one-time swap has lapsed.
+    func swapTarget(for exerciseID: String, dayID: String, history: [WorkoutSession]) -> String? {
+        for entry in oneTimeSwapsRaw.reversed() {
+            let parts = entry.split(separator: "|", maxSplits: 2).map(String.init)
+            guard parts.count == 3, parts[0] == dayID, let made = Double(parts[1]) else { continue }
+            let pair = parts[2].split(separator: ">").map(String.init)
+            guard pair.count == 2, pair[0] == exerciseID else { continue }
+            let madeDate = Date(timeIntervalSince1970: made)
+            let lapsed = history.contains { $0.dayRaw == dayID && $0.status != .inProgress && $0.startDate > madeDate }
+            if !lapsed { return pair[1] }
+        }
+        for entry in exerciseSwapsRaw {
+            let pair = entry.split(separator: ">").map(String.init)
+            if pair.count == 2, pair[0] == exerciseID { return pair[1] }
+        }
+        return nil
+    }
+
+    /// Swaps an exercise for another, every time or just the next time this day is done.
+    /// Swapping back to the original clears the swap.
+    func setSwap(from exerciseID: String, to replacementID: String, dayID: String, always: Bool, now: Date = .now) {
+        clearSwap(for: exerciseID, dayID: dayID, alsoAlways: always)
+        guard replacementID != exerciseID else { return }
+        if always {
+            exerciseSwapsRaw.append("\(exerciseID)>\(replacementID)")
+        } else {
+            oneTimeSwapsRaw.append("\(dayID)|\(Int(now.timeIntervalSince1970))|\(exerciseID)>\(replacementID)")
+        }
+    }
+
+    /// Removes the one-time swap of an exercise on a day, and its always-swap too if asked.
+    func clearSwap(for exerciseID: String, dayID: String, alsoAlways: Bool) {
+        oneTimeSwapsRaw.removeAll { entry in
+            let parts = entry.split(separator: "|", maxSplits: 2).map(String.init)
+            return parts.count == 3 && parts[0] == dayID && parts[2].hasPrefix(exerciseID + ">")
+        }
+        if alsoAlways { exerciseSwapsRaw.removeAll { $0.hasPrefix(exerciseID + ">") } }
+    }
+
+    /// Every always-swap, as (from, to) exercise IDs.
+    var alwaysSwaps: [(from: String, to: String)] {
+        exerciseSwapsRaw.compactMap { entry in
+            let pair = entry.split(separator: ">").map(String.init)
+            return pair.count == 2 ? (pair[0], pair[1]) : nil
+        }
     }
 
     func tier(for question: AbilityQuestion) -> Int {
