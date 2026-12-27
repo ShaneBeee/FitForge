@@ -1,4 +1,5 @@
 import SwiftUI
+import SwiftData
 import UIKit
 
 /// The full-screen guided workout: start set → rest → ready, over and over.
@@ -400,41 +401,9 @@ struct GuidedWorkoutView: View {
 
     @ViewBuilder
     private var repsAdjuster: some View {
-        if let log = engine.lastRepsLog, let reps = log.actualReps {
-            HStack {
-                VStack(alignment: .leading, spacing: 2) {
-                    Text("Reps you just did")
-                        .font(.subheadline.weight(.semibold))
-                    Text(log.exerciseName)
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
-                }
-                Spacer()
-                Button {
-                    engine.setRepsForLastSet(reps - 1)
-                } label: {
-                    Image(systemName: "minus")
-                        .frame(width: 36, height: 36)
-                }
-                .buttonStyle(.bordered)
-                .buttonBorderShape(.circle)
-
-                Text("\(reps)")
-                    .font(.title2.weight(.bold).monospacedDigit())
-                    .frame(minWidth: 36)
-                    .contentTransition(.numericText())
-
-                Button {
-                    engine.setRepsForLastSet(reps + 1)
-                } label: {
-                    Image(systemName: "plus")
-                        .frame(width: 36, height: 36)
-                }
-                .buttonStyle(.bordered)
-                .buttonBorderShape(.circle)
-            }
-            .cardStyle()
-            .animation(.snappy, value: reps)
+        if let log = engine.lastRepsLog, log.actualReps != nil {
+            RepsAdjuster(log: log, engine: engine)
+                .id(log.persistentModelID)
         }
     }
 
@@ -496,5 +465,66 @@ struct GuidedWorkoutView: View {
         if let seconds = planned.seconds { return "\(seconds) sec\(perSide)" }
         if let reps = planned.reps { return "\(reps.lowerBound)–\(reps.upperBound) reps\(perSide)" }
         return ""
+    }
+}
+
+/// "Reps you just did" with − and + buttons. The number lives here, so every tap counts and shows
+/// right away (fast taps used to read a stale value and get lost); the set is saved once tapping
+/// stops for a moment, or when the card goes away. Holding a button repeats it.
+private struct RepsAdjuster: View {
+    let log: SetLog
+    let engine: WorkoutEngine
+    @State private var reps = 0
+    @State private var saveTask: Task<Void, Never>?
+
+    var body: some View {
+        HStack {
+            VStack(alignment: .leading, spacing: 2) {
+                Text("Reps you just did")
+                    .font(.subheadline.weight(.semibold))
+                Text(log.exerciseName)
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+            }
+            Spacer()
+            stepButton("minus", delta: -1)
+            Text("\(reps)")
+                .font(.title2.weight(.bold).monospacedDigit())
+                .frame(minWidth: 36)
+                .contentTransition(.numericText(value: Double(reps)))
+                .animation(.snappy(duration: 0.15), value: reps)
+            stepButton("plus", delta: 1)
+        }
+        .cardStyle()
+        .sensoryFeedback(.selection, trigger: reps)
+        .onAppear { reps = log.actualReps ?? 0 }
+        .onDisappear { commit() }
+    }
+
+    private func stepButton(_ symbol: String, delta: Int) -> some View {
+        Button {
+            change(by: delta)
+        } label: {
+            Image(systemName: symbol)
+                .frame(width: 36, height: 36)
+        }
+        .buttonStyle(.bordered)
+        .buttonBorderShape(.circle)
+        .buttonRepeatBehavior(.enabled)
+    }
+
+    private func change(by delta: Int) {
+        reps = min(max(0, reps + delta), 999)
+        saveTask?.cancel()
+        saveTask = Task {
+            try? await Task.sleep(for: .milliseconds(600))
+            guard !Task.isCancelled else { return }
+            commit()
+        }
+    }
+
+    private func commit() {
+        saveTask?.cancel()
+        if log.actualReps != reps { engine.setReps(reps, for: log) }
     }
 }
