@@ -243,10 +243,10 @@ struct GuidedWorkoutView: View {
 
             weightPicker
 
-            if current.isSlowTempo {
+            if current.overload != .none {
                 VStack(spacing: 4) {
-                    SlowTempoTag()
-                    Text("You've outgrown this weight, so lower each rep slowly to keep it challenging.")
+                    OverloadTag(step: current.overload)
+                    Text(current.overload.explanation)
                         .font(.caption)
                         .foregroundStyle(.secondary)
                         .multilineTextAlignment(.center)
@@ -283,8 +283,8 @@ struct GuidedWorkoutView: View {
             Text(targetText(current))
                 .font(.title2.weight(.semibold))
                 .foregroundStyle(.secondary)
-            if current.isSlowTempo {
-                SlowTempoTag()
+            if current.overload != .none {
+                OverloadTag(step: current.overload)
             }
             Text("Set \(engine.setIndex + 1) of \(current.sets)")
                 .font(.subheadline)

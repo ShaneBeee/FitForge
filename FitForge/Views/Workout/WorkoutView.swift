@@ -262,8 +262,8 @@ struct ExerciseRow: View {
                         WeightTag(weight: weight, isIncrease: planned.isWeightIncrease)
                     }
                 }
-                if planned.isSlowTempo {
-                    SlowTempoTag()
+                if planned.overload != .none {
+                    OverloadTag(step: planned.overload)
                 }
                 if let original = planned.swappedFromID.flatMap({ ExerciseLibrary.exercise(id: $0) }) {
                     Label("Swapped in for \(original.name)", systemImage: "arrow.triangle.2.circlepath")
@@ -301,10 +301,11 @@ struct ExerciseRow: View {
     }
 }
 
-/// Shown when an exercise has outgrown the heaviest weight: slower lowering instead of more weight.
-struct SlowTempoTag: View {
+/// Shown when an exercise has outgrown the heaviest weight: the overload ladder step to use instead.
+struct OverloadTag: View {
+    let step: OverloadStep
     var body: some View {
-        Label("Slow 3-second lowering", systemImage: "tortoise.fill")
+        Label(step.title, systemImage: step.symbol)
             .font(.caption.weight(.bold))
             .padding(.horizontal, 8)
             .padding(.vertical, 3)

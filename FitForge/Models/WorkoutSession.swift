@@ -67,6 +67,8 @@ final class SetLog {
     var completedAt: Date = Date.now
     /// Weight used (lb per dumbbell, or the kettlebell), when the exercise uses one.
     var weightLbs: Double? = nil
+    /// Overload ladder step it was done at (OverloadStep raw value; 0 = plain sets).
+    var overloadStepRaw: Int = 0
 
     var session: WorkoutSession?
 
@@ -79,6 +81,7 @@ final class SetLog {
         self.targetRepsHigh = planned.reps?.upperBound
         self.targetSeconds = planned.seconds
         self.weightLbs = planned.weightLbs
+        self.overloadStepRaw = planned.overload.rawValue
     }
 
     /// A bare set, filled in afterwards (used when restoring a backup).

@@ -305,6 +305,7 @@ struct SetRecord: Codable {
     var wasSkipped: Bool
     var completedAt: Date
     var weightLbs: Double?
+    var overloadStep: Int?
 
     init(_ l: SetLog) {
         exerciseID = l.exerciseID
@@ -319,6 +320,7 @@ struct SetRecord: Codable {
         wasSkipped = l.wasSkipped
         completedAt = l.completedAt
         weightLbs = l.weightLbs
+        overloadStep = l.overloadStepRaw
     }
 
     func makeModel() -> SetLog {
@@ -331,6 +333,7 @@ struct SetRecord: Codable {
         l.wasSkipped = wasSkipped
         l.completedAt = completedAt
         l.weightLbs = weightLbs
+        l.overloadStepRaw = overloadStep ?? 0
         return l
     }
 }

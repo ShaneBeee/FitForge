@@ -8,8 +8,10 @@ import Foundation
 /// - After that: the weight used last time, or the next one up if every set last time
 ///   reached the top of the rep range (or the full time). This is "double progression".
 /// - Outgrown: the top of the range with the *heaviest* weight owned, two workouts in a row.
-///   The exercise then gets harder without more weight (slow lowering, higher reps), and it
-///   shows up in "What to get next".
+///   The exercise then climbs the overload ladder instead (see `OverloadStep`): higher reps, then a
+///   slow 3-second lowering, then a pause at the hardest point, then an extra set. Each step moves up
+///   after a workout where every set reached the top of that step's reps. It shows up in
+///   "What to get next", and the ladder starts over as soon as a heavier weight is available.
 enum WeightProgression {
 
     /// How an exercise was done with a weight in one workout.
@@ -17,6 +19,8 @@ enum WeightProgression {
         let weight: Double
         /// Every set reached the top of its target.
         let hitTop: Bool
+        /// The overload step it was done at.
+        var step: OverloadStep = .none
     }
 
     struct Suggestion {
@@ -25,6 +29,8 @@ enum WeightProgression {
         let isIncrease: Bool
         /// Ready for more, but there's no heavier weight to use.
         let isOutgrown: Bool
+        /// How to make it harder without more weight (none unless outgrown).
+        var overload: OverloadStep = .none
     }
 
     /// The two most recent weighted uses of each exercise (newest first), keyed by exercise ID.
@@ -37,7 +43,8 @@ enum WeightProgression {
                 guard let weight = exerciseSets.compactMap(\.weightLbs).max() else { continue }
                 // Two or more sets, all at the top of the range.
                 let hitTop = exerciseSets.count >= 2 && exerciseSets.allSatisfy(\.hitTarget)
-                result[exerciseID, default: []].append(Use(weight: weight, hitTop: hitTop))
+                let step = OverloadStep(rawValue: exerciseSets.map(\.overloadStepRaw).max() ?? 0) ?? .none
+                result[exerciseID, default: []].append(Use(weight: weight, hitTop: hitTop, step: step))
             }
         }
         return result
@@ -70,11 +77,20 @@ enum WeightProgression {
             if last.hitTop, let heavier {
                 return Suggestion(weight: heavier, isIncrease: true, isOutgrown: false)
             }
-            // Top of the range with the heaviest weight, twice in a row.
-            let outgrown = heavier == nil
-                && uses.count >= 2
-                && uses.prefix(2).allSatisfy { $0.hitTop && $0.weight >= current }
-            return Suggestion(weight: current, isIncrease: false, isOutgrown: outgrown)
+            // A heavier weight is there (new dumbbells): back to plain sets, the ladder starts over.
+            guard heavier == nil else { return Suggestion(weight: current, isIncrease: false, isOutgrown: false) }
+
+            let lastStep = last.weight >= current ? last.step : .none
+            let step: OverloadStep
+            if lastStep == .none {
+                // Top of the range with the heaviest weight, twice in a row: start the ladder.
+                let outgrown = uses.count >= 2 && uses.prefix(2).allSatisfy { $0.hitTop && $0.weight >= current && $0.step == .none }
+                step = outgrown ? .moreReps : .none
+            } else {
+                // Every set at the top of this step's reps last time: next step (the last one stays).
+                step = last.hitTop ? lastStep.next : lastStep
+            }
+            return Suggestion(weight: current, isIncrease: false, isOutgrown: step != .none, overload: step)
         }
 
         let weight: Double = switch role(for: exercise.pattern) {
@@ -109,6 +125,87 @@ enum WeightProgression {
         case .squat, .hinge, .carry, .calves: .heavy
         case .push, .pull, .lunge, .conditioning: .medium
         case .shoulders, .biceps, .triceps, .core: .light
+        }
+    }
+}
+
+/// Ways to keep an exercise hard once the heaviest weight owned is too easy, in order.
+/// Each step keeps the ones before it except the rep range (a slower, paused rep needs fewer).
+enum OverloadStep: Int, Codable, Comparable {
+    case none = 0
+    /// More reps: 15–20.
+    case moreReps = 1
+    /// Lower each rep over 3 seconds, 12–15 reps.
+    case slowLowering = 2
+    /// Slow lowering plus a 2-second pause at the hardest point, 10–12 reps.
+    case pause = 3
+    /// All of that, with one more set.
+    case extraSet = 4
+
+    static func < (a: OverloadStep, b: OverloadStep) -> Bool { a.rawValue < b.rawValue }
+
+    var next: OverloadStep { OverloadStep(rawValue: min(rawValue + 1, OverloadStep.extraSet.rawValue)) ?? .extraSet }
+
+    var reps: ClosedRange<Int>? {
+        switch self {
+        case .none: nil
+        case .moreReps: 15...20
+        case .slowLowering: 12...15
+        case .pause, .extraSet: 10...12
+        }
+    }
+
+    var isSlowLowering: Bool { self >= .slowLowering }
+    var hasPause: Bool { self >= .pause }
+    var addsSet: Bool { self == .extraSet }
+
+    /// Short label for the tag, e.g. "Slow 3-second lowering".
+    var title: String {
+        switch self {
+        case .none: ""
+        case .moreReps: "Higher reps"
+        case .slowLowering: "Slow 3-second lowering"
+        case .pause: "Slow lowering + 2-second pause"
+        case .extraSet: "Extra set, slow + pause"
+        }
+    }
+
+    var symbol: String {
+        switch self {
+        case .none, .moreReps: "arrow.up.right"
+        case .slowLowering: "tortoise.fill"
+        case .pause, .extraSet: "pause.circle.fill"
+        }
+    }
+
+    /// One line on what to do and why, for the Ready screen.
+    var explanation: String {
+        switch self {
+        case .none: ""
+        case .moreReps: "You've outgrown this weight, so aim for more reps to keep it challenging."
+        case .slowLowering: "You've mastered the higher reps. Now lower each rep slowly, over 3 seconds."
+        case .pause: "Lower slowly, then hold for 2 seconds at the hardest point of each rep."
+        case .extraSet: "Slow lowering and a pause on every rep, with one more set. The top of the ladder until you get heavier weights."
+        }
+    }
+
+    /// Added to the spoken cue when a set starts.
+    var spokenCue: String {
+        switch self {
+        case .none: ""
+        case .moreReps: " Push for high reps."
+        case .slowLowering: " Slow on the way down."
+        case .pause: " Slow on the way down, and pause at the hardest point."
+        case .extraSet: " Slow down, pause, and there's an extra set today."
+        }
+    }
+
+    /// Added to the spoken exercise summary.
+    var spokenSummary: String {
+        switch self {
+        case .none, .moreReps: ""
+        case .slowLowering: ". Lower each rep slowly, 3 seconds down"
+        case .pause, .extraSet: ". Lower each rep slowly, 3 seconds down, then pause 2 seconds at the hardest point"
         }
     }
 }

@@ -162,7 +162,7 @@ final class WorkoutEngine: Identifiable {
             phaseEndsAt = nil
             phaseDuration = 0
             if let reps = current.reps {
-                let tempo = current.isSlowTempo ? " Slow on the way down." : ""
+                let tempo = current.overload.spokenCue
                 speak("Go. \(reps.lowerBound) to \(reps.upperBound) reps\(current.exercise.isUnilateral ? " per side" : "").\(tempo)")
             }
         }
@@ -670,7 +670,7 @@ final class WorkoutEngine: Identifiable {
         } else {
             weight = ""
         }
-        let tempo = planned.isSlowTempo ? ". Lower each rep slowly, 3 seconds down" : ""
+        let tempo = planned.overload.spokenSummary
         if let reps = planned.reps {
             return "\(planned.sets) sets of \(reps.lowerBound) to \(reps.upperBound) reps\(perSide)\(weight)\(tempo)"
         }

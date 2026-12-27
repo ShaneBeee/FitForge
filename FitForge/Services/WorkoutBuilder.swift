@@ -157,7 +157,7 @@ enum WorkoutPlans {
 /// One exercise in a built workout, with its sets and target.
 struct PlannedExercise: Identifiable, Hashable {
     let exercise: Exercise
-    let sets: Int
+    var sets: Int
     /// Rep target for rep-based exercises.
     var reps: ClosedRange<Int>?
     /// Hold/carry time for timed exercises.
@@ -169,8 +169,10 @@ struct PlannedExercise: Identifiable, Hashable {
     var weightLbs: Double? = nil
     /// True when the suggested weight is a step up from last time.
     var isWeightIncrease = false
-    /// Outgrown the heaviest weight owned: lower slowly (3 seconds) with more reps instead.
-    var isSlowTempo = false
+    /// Outgrown the heaviest weight owned: the overload ladder step that keeps it hard instead.
+    var overload: OverloadStep = .none
+    /// Lower each rep over 3 seconds (overload ladder).
+    var isSlowTempo: Bool { overload.isSlowLowering }
     /// When the user swapped this in: the ID of the exercise the plan picked.
     var swappedFromID: String? = nil
 
@@ -288,10 +290,11 @@ enum WorkoutBuilder {
                 if let suggestion = WeightProgression.suggestion(for: exercise, profile: profile, uses: recentUses[exercise.id]) {
                     planned.weightLbs = suggestion.weight
                     planned.isWeightIncrease = suggestion.isIncrease
-                    if suggestion.isOutgrown, planned.reps != nil {
-                        // No heavier weight to move to: make it harder with slower, longer sets.
-                        planned.isSlowTempo = true
-                        planned.reps = 10...15
+                    if suggestion.overload != .none, planned.reps != nil, let reps = suggestion.overload.reps {
+                        // No heavier weight to move to: climb the overload ladder instead.
+                        planned.overload = suggestion.overload
+                        planned.reps = reps
+                        if suggestion.overload.addsSet { planned.sets = min(planned.sets + 1, 5) }
                     }
                 }
                 exercises.append(planned)
