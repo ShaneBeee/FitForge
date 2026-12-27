@@ -135,11 +135,6 @@ struct ProfileView: View {
                             Label("Swapped exercises", systemImage: "arrow.triangle.2.circlepath")
                         }
                     }
-                    NavigationLink {
-                        Chip3DLabView()
-                    } label: {
-                        Label("Chip 3D (test)", systemImage: "cube.transparent")
-                    }
                 } header: {
                     Text("Exercises")
                 } footer: {

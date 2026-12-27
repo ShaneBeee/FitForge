@@ -460,7 +460,7 @@ enum WorkoutBuilder {
 
     /// The pull-up bar exercise for this week, or nil without a bar.
     static func barExercise(for profile: UserProfile, history: [WorkoutSession], excluding dayUsed: Set<String> = []) -> Exercise? {
-        let ladder = barLadder.compactMap(ExerciseLibrary.exercise(id:)).filter { isAvailable($0, for: profile) }
+        let ladder = barLadder.compactMap { ExerciseLibrary.exercise(id: $0) }.filter { isAvailable($0, for: profile) }
         guard !ladder.isEmpty else { return nil }
         let done = ladder.lastIndex { step in
             history.contains { session in (session.sets ?? []).contains { $0.exerciseID == step.id && !$0.wasSkipped } }

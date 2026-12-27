@@ -1,12 +1,17 @@
 import SwiftUI
 
 /// Every exercise in FitForge, grouped by movement. Tap one for how to do it, with Chip
-/// showing the movement where he knows it. Handy for looking things up, and for testing.
+/// showing the movement where he knows it. Handy for looking things up, and for testing; the Chip
+/// filter lists only the exercises he demos.
 struct ExerciseLibraryView: View {
     let profile: UserProfile
 
     @State private var search = ""
-    @State private var onlyAvailable = false
+    @State private var show: Filter = .all
+
+    private enum Filter: Hashable { case all, canDoNow, withChip }
+
+    private static let chipCount = ExerciseLibrary.all.filter { Chip3DDemo.forExercise($0.id) != nil }.count
     @State private var detail: PlannedExercise?
 
     private struct LibrarySection: Identifiable {
@@ -21,7 +26,8 @@ struct ExerciseLibraryView: View {
             let exercises = ExerciseLibrary.all
                 .filter { exercise in
                     exercise.pattern == pattern
-                        && (!onlyAvailable || WorkoutBuilder.isAvailable(exercise, for: profile))
+                        && (show != .canDoNow || WorkoutBuilder.isAvailable(exercise, for: profile))
+                        && (show != .withChip || Chip3DDemo.forExercise(exercise.id) != nil)
                         && (query.isEmpty
                             || exercise.name.localizedCaseInsensitiveContains(query)
                             || exercise.summary.localizedCaseInsensitiveContains(query))
@@ -36,9 +42,10 @@ struct ExerciseLibraryView: View {
     var body: some View {
         List {
             Section {
-                Picker("Show", selection: $onlyAvailable) {
-                    Text("All \(ExerciseLibrary.all.count)").tag(false)
-                    Text("Can do now").tag(true)
+                Picker("Show", selection: $show) {
+                    Text("All \(ExerciseLibrary.all.count)").tag(Filter.all)
+                    Text("Can do now").tag(Filter.canDoNow)
+                    Text("Chip \(Self.chipCount)").tag(Filter.withChip)
                 }
                 .pickerStyle(.segmented)
             } footer: {
@@ -87,7 +94,7 @@ struct ExerciseLibraryView: View {
                     Text(exercise.name)
                         .font(.body.weight(.semibold))
                         .foregroundStyle(available ? .primary : .secondary)
-                    if ChipDemo.forExercise(exercise.id) != nil {
+                    if Chip3DDemo.forExercise(exercise.id) != nil {
                         Image(systemName: "figure.strengthtraining.traditional")
                             .font(.caption)
                             .foregroundStyle(Theme.teal)

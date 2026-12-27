@@ -33,7 +33,7 @@ struct SwapExerciseSheet: View {
                          : "Only the next \(workout.day.title). After that, the plan goes back to normal.")
                 }
 
-                if let original = planned.swappedFromID.flatMap(ExerciseLibrary.exercise(id:)) {
+                if let original = planned.swappedFromID.flatMap({ ExerciseLibrary.exercise(id: $0) }) {
                     Section {
                         Button {
                             profile.clearSwap(for: original.id, dayID: workout.day.id, alsoAlways: true)

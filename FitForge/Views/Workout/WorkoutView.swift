@@ -265,7 +265,7 @@ struct ExerciseRow: View {
                 if planned.isSlowTempo {
                     SlowTempoTag()
                 }
-                if let original = planned.swappedFromID.flatMap(ExerciseLibrary.exercise(id:)) {
+                if let original = planned.swappedFromID.flatMap({ ExerciseLibrary.exercise(id: $0) }) {
                     Label("Swapped in for \(original.name)", systemImage: "arrow.triangle.2.circlepath")
                         .font(.caption.weight(.semibold))
                         .foregroundStyle(Theme.teal)

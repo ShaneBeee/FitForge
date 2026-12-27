@@ -138,8 +138,10 @@ def _textured(name, prefix, tex):
     if 'mr' in tex: m += sh('MR', 'mr', 'raw', '            float outputs:g\n            float outputs:b\n')
     m += '        def Shader "UV"\n        {\n            uniform token info:id = "UsdPrimvarReader_float2"\n            string inputs:varname = "st"\n            float2 outputs:result\n        }\n    }\n'
     return m
-def write(dst, d, T, Q, extras=()):
-    """extras: list of dicts(name, V, pvi, N, rgb, rough, metal, joint=None) - joint pins the mesh rigidly to that bone."""
+def write(dst, d, T, Q, extras=(), stub=False, prop_tex=None):
+    """extras: list of dicts(name, V, pvi, N, rgb, rough, metal, joint=None) - joint pins the mesh rigidly to that bone.
+    stub=True writes an animation file for the shared Chip: same skeleton, animation and props, but the Body mesh is a
+    single tiny triangle with a plain material (the app swaps in the real body from Chip3DBody.usdz)."""
     nf = len(T); fps = d['fps']; nb = len(d['par']); files = {}
     J = '[' + ', '.join('"%s"' % p for p in d['paths']) + ']'
     L = ['#usda 1.0\n(\n    defaultPrim = "Chip3D"\n    metersPerUnit = 1\n    upAxis = "Y"\n    startTimeCode = 0\n    endTimeCode = %d\n    timeCodesPerSecond = %d\n)\n' % (nf-1, fps)]
@@ -149,18 +151,27 @@ def write(dst, d, T, Q, extras=()):
     L.append('            float3[] translations.timeSamples = {\n' + ''.join('                %d: %s,\n' % (f, _arr(T[f], '(%.6g, %.6g, %.6g)')) for f in range(nf)) + '            }\n')
     L.append('            quatf[] rotations.timeSamples = {\n' + ''.join('                %d: %s,\n' % (f, _arr(Q[f], '(%.7g, %.7g, %.7g, %.7g)')) for f in range(nf)) + '            }\n')
     L.append('            half3[] scales = %s\n        }\n    }\n' % _arr(np.ones((nb,3)), '(%g, %g, %g)'))
-    L.append(_mesh('Body', d['V'], d['pvi'], d['N'], d['UV'], 'Skin', (d['ji'], d['jw']), d['meshT']))
+    if stub:
+        h = d['world'][0][:3,3]; Vs = np.array([h, h + [0.001, 0, 0], h + [0, 0.001, 0]])
+        L.append(_mesh('Body', Vs, np.arange(3), np.tile([0, 0, 1.0], (3, 1)), np.zeros((3, 2)), 'Skin', (np.zeros((3, 1), int), np.ones((3, 1))), np.eye(4)))
+    else:
+        L.append(_mesh('Body', d['V'], d['pvi'], d['N'], d['UV'], 'Skin', (d['ji'], d['jw']), d['meshT']))
     for e in extras:
         skin = None
         if e.get('joint') is not None:
             n = len(e['V']); skin = (np.full((n,1), e['joint']), np.ones((n,1)))
         L.append(_mesh(e['name'], e['V'], e['pvi'], e['N'], e.get('UV'), e['name']+'Mat', skin, np.eye(4)))
-        if e.get('tex'):
+        if e.get('tex') and not (prop_tex if prop_tex is not None else not stub):
+            L.append(_plain(e['name']+'Mat', (0.5, 0.5, 0.5), 0.5, 0))   # the app paints it from Chip3DProps.usdz
+        elif e.get('tex'):
             tn = e.get('texname', e['name'])   # props of the same kind share one set of texture files
             L.append(_textured(e['name']+'Mat', tn, e['tex'])); files.update({'textures/%s_%s.png'%(tn,k): v for k, v in e['tex'].items()})
         else:
             L.append(_plain(e['name']+'Mat', e['rgb'], e.get('rough',0.6), e.get('metal',0)))
-    if d.get('body_tex'):
+    if stub:
+        L.append(_plain('Skin', (0.8, 0.6, 0.5)))
+        L.append('}\n')
+    elif d.get('body_tex'):
         L.append(_textured('Skin', 'chip', d['body_tex']))
         files.update({'textures/chip_%s.png' % k: v for k, v in d['body_tex'].items()})
         L.append('}\n')
@@ -201,6 +212,6 @@ def write(dst, d, T, Q, extras=()):
         z.writestr(zi, data)
     with zipfile.ZipFile(dst, 'w') as z:
         add(z, 'Chip3D.usda', usda)
-        if not d.get('body_tex'): add(z, 'textures/chip_color.png', d['tex'])
+        if not stub and not d.get('body_tex'): add(z, 'textures/chip_color.png', d['tex'])
         for name, data in files.items(): add(z, name, data)
     return len(usda)

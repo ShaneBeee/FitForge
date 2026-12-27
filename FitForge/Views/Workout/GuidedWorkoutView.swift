@@ -176,15 +176,16 @@ struct GuidedWorkoutView: View {
                     workingRepsDisplay(current)
                 }
             case .resting:
-                if showsUpNext, engine.isStartOfExercise, let demo = ChipDemo.forExercise(current.exercise.id) {
+                if showsUpNext, engine.isStartOfExercise, let demo = Chip3DDemo.forExercise(current.exercise.id) {
                     // A new exercise is next: Chip previews it under the countdown, with a smaller ring.
                     // If that doesn't fit the screen, fall back to the usual layout.
                     ViewThatFits(in: .vertical) {
                         VStack(spacing: 12) {
                             TimerRing(engine: engine, label: "Rest", size: ringSize * 0.72)
                             upNext(current)
-                            ChipView(demo: demo)
+                            Chip3DView(demo: demo)
                                 .frame(width: 220, height: 176)
+                                .id(demo)
                         }
                         VStack(spacing: 16) {
                             TimerRing(engine: engine, label: "Rest", size: ringSize)
@@ -209,11 +210,12 @@ struct GuidedWorkoutView: View {
     /// (left out if the screen is too short for both).
     @ViewBuilder
     private func readyDisplay(_ current: PlannedExercise) -> some View {
-        if engine.isStartOfExercise, let demo = ChipDemo.forExercise(current.exercise.id) {
+        if engine.isStartOfExercise, let demo = Chip3DDemo.forExercise(current.exercise.id) {
             ViewThatFits(in: .vertical) {
                 VStack(spacing: 12) {
-                    ChipView(demo: demo)
+                    Chip3DView(demo: demo)
                         .frame(width: 260, height: 208)
+                        .id(demo)
                     readyDetails(current)
                 }
                 readyDetails(current)

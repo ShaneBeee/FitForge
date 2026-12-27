@@ -14,9 +14,9 @@ struct ExerciseDetailView: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: 20) {
                     VStack(alignment: .leading, spacing: 8) {
-                        if let demo = ChipDemo.forExercise(exercise.id) {
-                            // Chip shows how it's done, with the worked muscle lighting up.
-                            ChipView(demo: demo)
+                        if let demo = Chip3DDemo.forExercise(exercise.id) {
+                            // Chip shows how it's done. Drag to spin around him, tap to pause.
+                            Chip3DView(demo: demo, interactive: true)
                                 .padding(.bottom, 8)
                         } else {
                             Image(systemName: exercise.pattern.systemImage)
