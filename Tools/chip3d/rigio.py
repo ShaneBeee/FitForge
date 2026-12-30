@@ -91,6 +91,7 @@ def load(src, fps=30):
 
 def _m4(M): return '( ' + ', '.join('(' + ', '.join('%.9g'%v for v in M.T[r]) + ')' for r in range(4)) + ' )'
 def _arr(a, fmt): return '[' + ', '.join(fmt % tuple(x) for x in a) + ']'
+PAD_K = 1
 def _mesh(name, V, pvi, N, UV, mat, skin=None, meshT=None):
     s = '    def Mesh "%s" (\n        prepend apiSchemas = [%s"MaterialBindingAPI"]\n    )\n    {\n' % (name, '"SkelBindingAPI", ' if skin else '')
     s += '        uniform bool doubleSided = 0\n        uniform token subdivisionScheme = "none"\n'
@@ -101,7 +102,10 @@ def _mesh(name, V, pvi, N, UV, mat, skin=None, meshT=None):
     if UV is not None:
         s += '        texCoord2f[] primvars:st = %s (\n            interpolation = "faceVarying"\n        )\n' % _arr(UV, '(%.6g, %.6g)')
     if skin:
-        ji, jw = skin; K = ji.shape[1]
+        ji, jw = skin
+        if ji.shape[1] < PAD_K:                     # every skinned mesh in a file gets the same number of bones per vertex
+            ji = np.c_[ji, np.zeros((len(ji), PAD_K - ji.shape[1]), int)]; jw = np.c_[jw, np.zeros((len(jw), PAD_K - jw.shape[1]))]
+        K = ji.shape[1]
         s += '        int[] primvars:skel:jointIndices = [%s] (\n            elementSize = %d\n            interpolation = "vertex"\n        )\n' % (', '.join(map(str, ji.ravel())), K)
         s += '        float[] primvars:skel:jointWeights = [%s] (\n            elementSize = %d\n            interpolation = "vertex"\n        )\n' % (', '.join('%.5g'%w for w in jw.ravel()), K)
         s += '        matrix4d primvars:skel:geomBindTransform = %s\n' % _m4(meshT)
@@ -158,7 +162,9 @@ def write(dst, d, T, Q, extras=(), stub=False, prop_tex=None):
         L.append(_mesh('Body', d['V'], d['pvi'], d['N'], d['UV'], 'Skin', (d['ji'], d['jw']), d['meshT']))
     for e in extras:
         skin = None
-        if e.get('joint') is not None:
+        if e.get('ji') is not None:                       # a prop that stretches between bones (a band)
+            skin = (np.asarray(e['ji']), np.asarray(e['jw']))
+        elif e.get('joint') is not None:
             n = len(e['V']); skin = (np.full((n,1), e['joint']), np.ones((n,1)))
         L.append(_mesh(e['name'], e['V'], e['pvi'], e['N'], e.get('UV'), e['name']+'Mat', skin, np.eye(4)))
         if e.get('tex') and not (prop_tex if prop_tex is not None else not stub):

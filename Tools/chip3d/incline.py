@@ -27,11 +27,83 @@ Tb, Qb = T0[0].copy(), Q0[0].copy()
 hip0 = fk(Tb, Qb, par)[I['Hips']][:3,3].copy()
 Tb[0] = hip0 + R @ (Tb[0] - hip0); Qb[0] = mq(R @ qm(Qb[0]))
 dom = np.array([n.replace('mixamorig_','') for n in np.array(d['short'])[d['ji'][:,0]]])
+
+def seat_legs():
+    """Sitting: thighs flat along the seat (straight ahead from the hips), shins down to feet flat on the floor."""
+    lu = np.linalg.norm(world[I['LeftLeg']][:3,3]-world[I['LeftUpLeg']][:3,3])
+    for side, sx in (('Left', 1), ('Right', -1)):
+        W = fk(Tb, Qb, par); hp = W[I[side+'UpLeg']][:3,3]
+        target = np.array([hp[0] + sx*0.03, world[I[side+'Foot']][1,3], hp[2] + lu*float(os.environ.get('FOOT_FWD', '0.98'))])   # feet under the knees
+        lift.leg(d, Tb, Qb, side, target, up0 + np.array([0, 0, 0.3]))          # knees straight up, not splayed
+        set_world_rot(Tb, Qb, par, I[side+'Foot'], world[I[side+'Foot']][:3,:3])
+        set_world_rot(Tb, Qb, par, I[side+'ToeBase'], world[I[side+'ToeBase']][:3,:3])
 P = skin(Tb, Qb, par, world, d['V'], d['ji'], d['jw']); hip = fk(Tb, Qb, par)[I['Hips']][:3,3]
 if KIND == 'incline':
-    SEAT_Y = 0.46
+    # the bench stays where it is; he is laid on it: back onto the backrest, then slid down it onto the seat
+    from glbmesh import load_glb as _lg
+    _IB = _lg('/mnt/user-data/uploads/Meshy_AI_Bench_Remesh_10k_20261219_texture_remesh_tri.glb')
+    _sc = float(os.environ.get('SEAT_H', '0.38'))/0.71; BENCH_V = (_IB['V'] - [0, _IB['V'][:,1].min(), 0])*_sc
+    _A = np.array([0, 0.80, 0.25])*_sc; SEAT_TOP = 0.71*_sc
+    def place_on_bench():
+        for _ in range(3):
+            P = skin(Tb, Qb, par, world, d['V'], d['ji'], d['jw']); hip = fk(Tb, Qb, par)[I['Hips']][:3,3]
+            bk = np.isin(dom, ['Hips', 'Spine', 'Spine1', 'Spine2'])
+            Tb[0] = Tb[0] - nrm*(((P[bk] - _A) @ nrm).min() - 0.006)
+            P = skin(Tb, Qb, par, world, d['V'], d['ji'], d['jw']); hip = fk(Tb, Qb, par)[I['Hips']][:3,3]
+            butt = np.isin(dom, ['Hips', 'LeftUpLeg', 'RightUpLeg']) & (np.abs(P[:,2] - hip[2]) < 0.15)
+            yb = P[butt][:,1].min()
+            Tb[0] = Tb[0] + tofeet*((yb - (SEAT_TOP + 0.004))/(-tofeet[1]))
+        # then down the backrest until his butt actually rests on the seat below it (not over the gap at the hinge)
+        from scipy.spatial import cKDTree
+        _bt = cKDTree(BENCH_V[:, [0, 2]])
+        def seat_gap():
+            # height of his butt above the bench's top surface directly beneath it (seat region only)
+            P = skin(Tb, Qb, par, world, d['V'], d['ji'], d['jw']); hp = fk(Tb, Qb, par)[I['Hips']][:3,3]
+            bt = P[(np.isin(dom, ['Hips', 'LeftUpLeg', 'RightUpLeg'])) & (np.abs(P[:,2] - hp[2]) < 0.09) & (np.abs(P[:,0]) < 0.14)]   # his butt, not the backs of his thighs
+            bt = bt[bt[:,1] < SEAT_TOP + 0.15]
+            gaps = []
+            for p_ in bt[::3]:
+                idx = _bt.query_ball_point(p_[[0, 2]], 0.02)
+                if not idx: continue
+                top = BENCH_V[idx][:,1].max()
+                if abs(top - SEAT_TOP) < 0.04: gaps.append(p_[1] - top)
+            return min(gaps) if gaps else 9
+        for _ in range(40):
+            g = seat_gap()
+            if abs(g - 0.004) < 0.003 or g > 5: break
+            Tb[0] = Tb[0] + tofeet*float(np.clip((g - 0.004)/(-tofeet[1]), -0.02, 0.02))
+
+        return seat_gap
+    seat_legs()
+    seat_gap = place_on_bench()
+    seat_legs()
+    seat_gap = place_on_bench()
+    seat_legs()
+    # lean his upper body back from the hips until his back touches the backrest (hips and legs stay put)
+    from scipy.spatial import cKDTree as _KD
+    _bk_tree = _KD(BENCH_V[BENCH_V[:,1] > SEAT_TOP + 0.05])
+    _upper = np.isin(dom, ['Spine', 'Spine1', 'Spine2'])
+    def back_gap(Tq, Qq):
+        return _bk_tree.query(skin(Tq, Qq, par, world, d['V'], d['ji'], d['jw'])[_upper])[0].min()
+    def lean(Tq, Qq, deg):
+        T2, Q2 = Tq.copy(), Qq.copy(); W2 = fk(T2, Q2, par)
+        set_world_rot(T2, Q2, par, I['Spine'], rx(deg) @ W2[I['Spine']][:3,:3]); return T2, Q2
+    step = 4.0
+    for _ in range(16):
+        g0 = back_gap(Tb, Qb)
+        if g0 < 0.006: break
+        best = None
+        for sg in (1, -1):
+            T2, Q2 = lean(Tb, Qb, sg*step); g = back_gap(T2, Q2)
+            if g < g0 and (best is None or g < best[0]): best = (g, T2, Q2)
+        if best: Tb, Qb = best[1], best[2]
+        else: step /= 2
+        if step < 0.2: break
+    print('back to backrest gap %.3f m' % back_gap(Tb, Qb))
+    print('butt to seat gap %.3f m' % seat_gap())
+    P = skin(Tb, Qb, par, world, d['V'], d['ji'], d['jw']); hip = fk(Tb, Qb, par)[I['Hips']][:3,3]
     butt = np.isin(dom, ['Hips', 'LeftUpLeg', 'RightUpLeg']) & (np.abs(P[:,2] - hip[2]) < 0.15)
-    Tb[0] = Tb[0] + up0*(SEAT_Y - P[butt][:,1].min())
+    print('butt at y %.3f (seat top %.3f), z %.2f..%.2f (seat z %.2f..%.2f)' % (P[butt][:,1].min(), SEAT_TOP, P[butt][:,2].min(), P[butt][:,2].max(), 0.35*_sc, 0.65*_sc))
 else:
     Tb[0] = Tb[0] + up0*(0.70 - hip[1])
 P = skin(Tb, Qb, par, world, d['V'], d['ji'], d['jw']); W = fk(Tb, Qb, par); hip = W[I['Hips']][:3,3]
@@ -42,9 +114,7 @@ back_off = ((P[trunk] - hip) @ nrm).min()            # his back surface, measure
 for side, sx in (('Left', 1), ('Right', -1)):
     W = fk(Tb, Qb, par); hp = W[I[side+'UpLeg']][:3,3]
     if KIND == 'incline':
-        target = np.array([hp[0] + sx*0.16, world[I[side+'Foot']][1,3], hip[2] + float(os.environ.get('FOOT_Z', '0.40'))])
-        lift.leg(d, Tb, Qb, side, target, up0 + np.array([0, 0, 0.5]) + lat*sx*0.15)
-        set_world_rot(Tb, Qb, par, I[side+'Foot'], world[I[side+'Foot']][:3,:3])
+        continue                       # seated legs were set while placing him on the bench
     else:
         target = np.array([hp[0] + sx*0.06, hip[1] - 0.20, hip[2] + 0.62])
         lift.leg(d, Tb, Qb, side, target, up0*1.0 + np.array([0, 0, 0.3]))
@@ -85,12 +155,7 @@ if KIND == 'incline':
     # the Meshy adjustable incline bench: scaled so its seat is 0.45 m high, slid along z until the
     # backrest's top surface lies under his back
     from glbmesh import load_glb
-    IB = load_glb(INCLINE_GLB); V = IB['V'] - [0, IB['V'][:,1].min(), 0]
-    sc = 0.45 / 0.71; V = V*sc
-    A = np.array([0, 0.80*sc, 0.25*sc])             # a point on the backrest's top surface (pad top 0.80 at z 0.25, unscaled)
-    Pb = hip + nrm*back_off
-    dz = -np.dot(A - Pb, nrm) / nrm[2]
-    V = V + [0, 0, dz]
+    IB = _IB; V = BENCH_V
     props = [dict(name='InclineBench', V=V, pvi=IB['pvi'], N=IB['N'], UV=IB['UV'], tex=IB['tex'])]
 else:
     feet_end = c_back + tofeet*back_len/2

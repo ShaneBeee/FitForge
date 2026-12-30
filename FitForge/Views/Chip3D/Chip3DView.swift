@@ -4,7 +4,7 @@ import RealityKit
 /// The exercises 3D Chip can demonstrate, each an animation file in Resources
 /// (made with Meshy and Mixamo; see Tools/chip3d).
 enum Chip3DDemo: String, CaseIterable, Identifiable {
-    case curl, concentrationCurl, pushUp, bodyweightSquat, gobletSquat, deadHang, row, reverseLunge, dbReverseLunge, splitSquat, floorPress, benchPress, overheadPress, oneArmRow, chestSupportedRow, bulgarian, dbBulgarian, inclinePress, declinePress, seatedPress
+    case curl, concentrationCurl, pushUp, bodyweightSquat, gobletSquat, deadHang, row, reverseLunge, dbReverseLunge, splitSquat, floorPress, benchPress, overheadPress, oneArmRow, chestSupportedRow, bulgarian, dbBulgarian, inclinePress, declinePress, seatedPress, lateralRaise, frontRaise, hammerCurl, arnoldPress, uprightRow, calfRaise, dbCalfRaise, jumpingJacks, bicycleCrunch, plank, burpee, farmersCarry, suitcaseCarry, kettlebellSwing, kbGobletSquat, pullUp, chinUp, pullUpNegative, scapularPullUp, hangingKneeRaise, hangingLegRaise, fly, inclineFly, skullCrusher, gluteBridge, dbGluteBridge, slGluteBridge, rdl, singleLegRDL, reverseFly, bandPullUp, bandedGluteBridge, closeGripPushUp, kneePushUp, pauseGobletSquat, declinePushUp, declinePlank, chairSitToStand, inclinePushUp
 
     var id: String { rawValue }
 
@@ -31,6 +31,45 @@ enum Chip3DDemo: String, CaseIterable, Identifiable {
         case .inclinePress: "Chip3DInclinePress"
         case .declinePress: "Chip3DDeclinePress"
         case .seatedPress: "Chip3DSeatedPress"
+        case .lateralRaise: "Chip3DLateralRaise"
+        case .frontRaise: "Chip3DFrontRaise"
+        case .hammerCurl: "Chip3DHammerCurl"
+        case .arnoldPress: "Chip3DArnoldPress"
+        case .uprightRow: "Chip3DUprightRow"
+        case .calfRaise: "Chip3DCalfRaise"
+        case .dbCalfRaise: "Chip3DDBCalfRaise"
+        case .jumpingJacks: "Chip3DJumpingJacks"
+        case .bicycleCrunch: "Chip3DBicycleCrunch"
+        case .plank: "Chip3DPlank"
+        case .burpee: "Chip3DBurpee"
+        case .farmersCarry: "Chip3DFarmersCarry"
+        case .suitcaseCarry: "Chip3DSuitcaseCarry"
+        case .kettlebellSwing: "Chip3DKettlebellSwing"
+        case .kbGobletSquat: "Chip3DKBGobletSquat"
+        case .pullUp: "Chip3DPullUp"
+        case .chinUp: "Chip3DChinUp"
+        case .pullUpNegative: "Chip3DPullUpNegative"
+        case .scapularPullUp: "Chip3DScapularPullUp"
+        case .hangingKneeRaise: "Chip3DHangingKneeRaise"
+        case .hangingLegRaise: "Chip3DHangingLegRaise"
+        case .fly: "Chip3DFly"
+        case .inclineFly: "Chip3DInclineFly"
+        case .skullCrusher: "Chip3DSkullCrusher"
+        case .gluteBridge: "Chip3DGluteBridge"
+        case .dbGluteBridge: "Chip3DDBGluteBridge"
+        case .slGluteBridge: "Chip3DSLGluteBridge"
+        case .rdl: "Chip3DRDL"
+        case .singleLegRDL: "Chip3DSingleLegRDL"
+        case .reverseFly: "Chip3DReverseFly"
+        case .bandPullUp: "Chip3DBandPullUp"
+        case .bandedGluteBridge: "Chip3DBandedGluteBridge"
+        case .closeGripPushUp: "Chip3DCloseGripPushUp"
+        case .kneePushUp: "Chip3DKneePushUp"
+        case .pauseGobletSquat: "Chip3DPauseGobletSquat"
+        case .declinePushUp: "Chip3DDeclinePushUp"
+        case .declinePlank: "Chip3DDeclinePlank"
+        case .chairSitToStand: "Chip3DChairSitToStand"
+        case .inclinePushUp: "Chip3DInclinePushUp"
         }
     }
 
@@ -57,6 +96,45 @@ enum Chip3DDemo: String, CaseIterable, Identifiable {
         case "db-incline-press": .inclinePress
         case "db-decline-press": .declinePress
         case "seated-db-press": .seatedPress
+        case "lateral-raise": .lateralRaise
+        case "front-raise": .frontRaise
+        case "hammer-curl": .hammerCurl
+        case "arnold-press": .arnoldPress
+        case "upright-row": .uprightRow
+        case "calf-raise": .calfRaise
+        case "db-calf-raise": .dbCalfRaise
+        case "jumping-jacks": .jumpingJacks
+        case "bicycle-crunch": .bicycleCrunch
+        case "plank": .plank
+        case "burpees": .burpee
+        case "farmers-carry": .farmersCarry
+        case "suitcase-carry": .suitcaseCarry
+        case "kettlebell-swing": .kettlebellSwing
+        case "kettlebell-goblet-squat": .kbGobletSquat
+        case "pull-up": .pullUp
+        case "band-assisted-pull-up": .bandPullUp
+        case "chin-up": .chinUp
+        case "pull-up-negative": .pullUpNegative
+        case "scapular-pull-up": .scapularPullUp
+        case "hanging-knee-raise": .hangingKneeRaise
+        case "hanging-leg-raise": .hangingLegRaise
+        case "db-bench-fly": .fly
+        case "db-incline-fly": .inclineFly
+        case "db-floor-skull-crusher": .skullCrusher
+        case "glute-bridge": .gluteBridge
+        case "banded-glute-bridge": .bandedGluteBridge
+        case "close-grip-push-up": .closeGripPushUp
+        case "knee-push-up": .kneePushUp
+        case "pause-goblet-squat": .pauseGobletSquat
+        case "decline-push-up": .declinePushUp
+        case "decline-plank": .declinePlank
+        case "chair-sit-to-stand": .chairSitToStand
+        case "incline-push-up": .inclinePushUp
+        case "db-glute-bridge": .dbGluteBridge
+        case "single-leg-glute-bridge": .slGluteBridge
+        case "db-romanian-deadlift": .rdl
+        case "single-leg-rdl": .singleLegRDL
+        case "db-reverse-fly": .reverseFly
         default: nil
         }
     }
@@ -76,15 +154,54 @@ enum Chip3DDemo: String, CaseIterable, Identifiable {
         case .dbReverseLunge: ([2.37, 1.33, 1.78], [-0.04, 0.84, -0.13])
         case .splitSquat: ([2.1, 1.25, 1.53], [0.02, 0.87, -0.12])
         case .floorPress: ([1.64, 1.0, 0.58], [-0.05, 0.33, -0.13])
-        case .benchPress: ([2.3, 1.33, 1.0], [-0.02, 0.54, -0.11])
+        case .benchPress: ([2.31, 1.34, 1.02], [-0.03, 0.54, -0.1])
         case .overheadPress: ([1.44, 1.25, 3.15], [0, 0.99, 0.06])
         case .oneArmRow: ([-2.29, 1.29, 1.14], [-0.01, 0.7, 0.4])   // his right side, where the dumbbell works
         case .chestSupportedRow: ([2.42, 1.26, 0.62], [-0.02, 0.62, -0.02])
         case .bulgarian: ([2.33, 1.38, 1.1], [0.17, 0.86, -0.49])
         case .dbBulgarian: ([2.33, 1.38, 1.1], [0.17, 0.86, -0.5])
-        case .inclinePress: ([2.67, 1.34, 1.19], [0.03, 0.71, -0.08])
+        case .inclinePress: ([2.38, 1.23, 1.36], [0.01, 0.67, 0.22])
         case .declinePress: ([2.06, 1.34, 0.93], [-0.05, 0.61, 0.01])
         case .seatedPress: ([1.37, 1.19, 2.78], [0.03, 0.81, 0.1])
+        case .lateralRaise: ([0.91, 1.11, 2.9], [0.02, 0.86, 0.04])
+        case .frontRaise: ([2.38, 1.12, 1.96], [-0.03, 0.85, 0.18])
+        case .hammerCurl: ([1.17, 1.13, 2.81], [0.01, 0.86, 0.07])
+        case .arnoldPress: ([1.42, 1.15, 3.17], [-0.01, 0.99, 0.09])
+        case .uprightRow: ([1.23, 1.15, 2.79], [-0.02, 0.87, 0.11])
+        case .calfRaise: ([2.44, 1.09, 1.99], [0.02, 0.87, 0.01])
+        case .dbCalfRaise: ([2.47, 1.09, 1.96], [0.04, 0.87, -0.02])
+        case .jumpingJacks: ([0.95, 1.27, 3.13], [0.02, 0.96, 0.02])
+        case .bicycleCrunch: ([1.61, 0.92, 0.86], [-0.06, 0.37, 0.14])
+        case .plank: ([2.08, 0.75, 0.95], [0.03, 0.19, 0.18])
+        case .burpee: ([3.37, 1.61, 2.17], [0, 1.05, 0.06])
+        case .farmersCarry: ([2.36, 1.18, 2.0], [-0.02, 0.85, 0.05])
+        case .suitcaseCarry: ([-2.31, 1.17, 1.97], [0.02, 0.86, 0.07])
+        case .kettlebellSwing: ([2.56, 1.19, 1.9], [-0.06, 0.86, 0.42])
+        case .kbGobletSquat: ([1.61, 1.33, 2.57], [0.01, 0.88, 0.08])
+        case .pullUp: ([1.65, 1.52, 3.68], [0.02, 1.31, -0.03])
+        case .chinUp: ([1.65, 1.52, 3.68], [0.01, 1.31, -0.02])
+        case .pullUpNegative: ([1.65, 1.52, 3.68], [0.01, 1.31, -0.04])
+        case .scapularPullUp: ([1.51, 1.4, 3.36], [0.03, 1.2, 0.01])
+        case .hangingKneeRaise: ([1.51, 1.4, 3.36], [0.05, 1.2, 0.06])
+        case .hangingLegRaise: ([1.51, 1.4, 3.36], [0.06, 1.2, 0.07])
+        case .fly: ([2.35, 1.33, 0.9], [0.01, 0.53, -0.22])
+        case .inclineFly: ([2.51, 1.28, 1.29], [0.05, 0.69, 0.1])
+        case .skullCrusher: ([1.83, 1.08, 0.58], [-0.05, 0.33, -0.22])
+        case .gluteBridge: ([1.82, 0.68, 0.5], [0, 0.17, -0.13])
+        case .dbGluteBridge: ([1.8, 0.77, 0.5], [0, 0.26, -0.13])
+        case .slGluteBridge: ([1.99, 0.97, 0.67], [-0.05, 0.39, -0.03])
+        case .rdl: ([2.48, 1.26, 1.91], [-0.04, 0.88, 0.27])
+        case .singleLegRDL: ([-2.89, 1.25, 1.23], [-0.05, 0.87, 0.25])
+        case .reverseFly: ([1.37, 1.16, 2.22], [0.02, 0.74, 0.28])
+        case .bandPullUp: ([1.65, 1.52, 3.68], [0.02, 1.31, -0.03])
+        case .bandedGluteBridge: ([1.82, 0.68, 0.5], [0, 0.17, -0.13])
+        case .closeGripPushUp: ([2.2, 0.85, 1.4], [0, 0.3, 0.05])
+        case .kneePushUp: ([2.2, 0.85, 1.4], [0, 0.3, 0.05])
+        case .pauseGobletSquat: ([1.63, 1.34, 2.56], [0.01, 0.88, 0.08])
+        case .declinePushUp: ([2.69, 1.07, -0.07], [0.02, 0.32, -0.01])
+        case .declinePlank: ([2.65, 1.05, -0.2], [-0.02, 0.36, -0.08])
+        case .chairSitToStand: ([1.88, 1.44, 2.38], [-0.07, 0.88, 0.12])
+        case .inclinePushUp: ([2.27, 1.2, 1.56], [0.01, 0.48, 0.02])
         }
     }
 
@@ -110,6 +227,45 @@ enum Chip3DDemo: String, CaseIterable, Identifiable {
         case .inclinePress: "Chip on an incline bench pressing two dumbbells up"
         case .declinePress: "Chip on a decline bench pressing two dumbbells up"
         case .seatedPress: "Chip seated against a backrest pressing two dumbbells overhead"
+        case .lateralRaise: "Chip raising two dumbbells out to his sides"
+        case .frontRaise: "Chip raising two dumbbells in front of him to shoulder height"
+        case .hammerCurl: "Chip doing alternating hammer curls, palms facing in"
+        case .arnoldPress: "Chip doing Arnold presses, turning his palms out as he presses up"
+        case .uprightRow: "Chip pulling two dumbbells up to his chest, elbows high"
+        case .calfRaise: "Chip rising up onto his toes"
+        case .dbCalfRaise: "Chip rising up onto his toes holding dumbbells at his sides"
+        case .jumpingJacks: "Chip doing jumping jacks"
+        case .bicycleCrunch: "Chip on his back doing bicycle crunches, elbow to opposite knee"
+        case .plank: "Chip holding a forearm plank"
+        case .burpee: "Chip doing burpees: down to the floor, back up and jump"
+        case .farmersCarry: "Chip walking with a dumbbell in each hand"
+        case .suitcaseCarry: "Chip walking with one dumbbell in his right hand"
+        case .kettlebellSwing: "Chip swinging a kettlebell between his legs and up to chest height"
+        case .kbGobletSquat: "Chip doing goblet squats holding a kettlebell by its handle at his chest"
+        case .pullUp: "Chip doing pull-ups, chest up to the bar"
+        case .chinUp: "Chip doing chin-ups, palms facing him"
+        case .pullUpNegative: "Chip lowering himself slowly from the top of a pull-up"
+        case .scapularPullUp: "Chip hanging and pulling his shoulders down, arms straight"
+        case .hangingKneeRaise: "Chip hanging from the bar lifting his knees to hip height"
+        case .hangingLegRaise: "Chip hanging from the bar lifting straight legs to hip height"
+        case .fly: "Chip on a flat bench opening his arms wide with dumbbells and bringing them back together over his chest"
+        case .inclineFly: "Chip on an incline bench opening his arms wide with dumbbells and bringing them back together"
+        case .skullCrusher: "Chip lying on the floor lowering two dumbbells beside his head by bending his elbows"
+        case .gluteBridge: "Chip on his back lifting his hips into a bridge"
+        case .dbGluteBridge: "Chip lifting his hips into a bridge with a dumbbell across his hips"
+        case .slGluteBridge: "Chip lifting his hips into a bridge on one leg, the other held straight"
+        case .rdl: "Chip doing Romanian deadlifts, hinging at the hips with dumbbells sliding down his thighs"
+        case .singleLegRDL: "Chip on his left leg, tipping forward as his right leg lifts behind him, a dumbbell in his right hand"
+        case .reverseFly: "Chip bent forward raising two dumbbells out wide to shoulder height"
+        case .bandPullUp: "Chip doing pull-ups with a band looped over the bar and under his right foot, helping him up"
+        case .bandedGluteBridge: "Chip lifting his hips into a bridge with a mini band around his thighs above the knees"
+        case .closeGripPushUp: "Chip doing push-ups with his hands close together under his chest, elbows tucked in by his sides"
+        case .kneePushUp: "Chip doing push-ups from his knees, shins raised off the floor"
+        case .pauseGobletSquat: "Chip doing goblet squats, holding still at the bottom before standing up"
+        case .declinePushUp: "Chip doing push-ups with his feet up on a chair"
+        case .declinePlank: "Chip holding a forearm plank with his feet up on a chair"
+        case .chairSitToStand: "Chip slowly sitting down until he just touches the chair behind him, then standing back up"
+        case .inclinePushUp: "Chip doing push-ups with his hands on the edge of a bench"
         }
     }
 }
@@ -129,21 +285,40 @@ enum Chip3DCache {
     static let useShared = true
 
     private static var loaded: [Chip3DDemo: Entity] = [:]
-    private static var sharedTried = false
+    /// Loads already under way, so a preload and a view asking for the same demo share one load.
+    private static var inFlight: [Chip3DDemo: Task<Entity, Error>] = [:]
+    private static var sharedTask: Task<Void, Never>?
     private static var bodyFile: Entity?
     private static var propMaterials: [String: any RealityKit.Material] = [:]
 
     /// A fresh copy of the demo's scene, ready to add to a view.
     static func entity(for demo: Chip3DDemo) async throws -> Entity {
-        if let template = loaded[demo] { return template.clone(recursive: true) }
-        let template: Entity
-        if useShared, let shared = try? await sharedScene(for: demo) {
-            template = shared
-        } else {
-            template = try await Entity(named: demo.file)
+        try await template(for: demo).clone(recursive: true)
+    }
+
+    /// Loads these demos ahead of time, one after another in the order given (a workout's exercises, from the
+    /// current one on), so each is ready before its exercise comes up. Already-loaded demos cost nothing.
+    static func preload(_ demos: [Chip3DDemo]) async {
+        var seen = Set<Chip3DDemo>()
+        for demo in demos where seen.insert(demo).inserted {
+            if Task.isCancelled { return }
+            _ = try? await template(for: demo)
         }
+    }
+
+    /// The loaded scene for a demo, kept for the rest of the app's run; views get clones of it.
+    private static func template(for demo: Chip3DDemo) async throws -> Entity {
+        if let template = loaded[demo] { return template }
+        if let running = inFlight[demo] { return try await running.value }
+        let task = Task { @MainActor () throws -> Entity in
+            if Chip3DCache.useShared, let shared = try? await Chip3DCache.sharedScene(for: demo) { return shared }
+            return try await Entity(named: demo.file)
+        }
+        inFlight[demo] = task
+        defer { inFlight[demo] = nil }
+        let template = try await task.value
         loaded[demo] = template
-        return template.clone(recursive: true)
+        return template
     }
 
     private struct Missing: Error {}
@@ -165,8 +340,13 @@ enum Chip3DCache {
     static let bodyPartName = "Chip3DBodyPart"
 
     private static func loadShared() async {
-        guard !sharedTried else { return }
-        sharedTried = true
+        if let sharedTask { return await sharedTask.value }
+        let task = Task { @MainActor in await Chip3DCache.loadSharedFiles() }
+        sharedTask = task
+        await task.value
+    }
+
+    private static func loadSharedFiles() async {
         bodyFile = try? await Entity(named: "Chip3DBody")
         // RealityKit loads a skinned file as one model; each USD mesh (Dumbbell, Bench...) is a model inside its
         // MeshResource, pointing at one of the component's materials.
@@ -189,7 +369,7 @@ enum Chip3DCache {
         return names.reversed().joined(separator: "/")
     }
 
-    /// Gives each prop mesh (LeftDumbbell, Dumbbell0, Bench, InclineBench...) its shared textured material.
+    /// Gives each prop mesh (LeftDumbbell, Dumbbell0, Bench, InclineBench, Chair...) its shared textured material.
     private static func paintProps(in root: Entity) {
         for entity in models(in: root) {
             guard var component = entity.components[ModelComponent.self] else { continue }
@@ -203,11 +383,12 @@ enum Chip3DCache {
         }
     }
 
-    /// Which shared prop a mesh is, from its name (LeftDumbbell, Dumbbell0, Bench, InclineBench...).
+    /// Which shared prop a mesh is, from its name (LeftDumbbell, Dumbbell0, Bench, InclineBench, Chair...).
     private static func propKey(_ name: String) -> String? {
         if name.contains("InclineBench") { return "InclineBench" }
         if name.contains("Bench") { return "Bench" }
         if name.contains("Dumbbell") { return "Dumbbell" }
+        if name.contains("Chair") { return "Chair" }
         return nil
     }
 
@@ -338,7 +519,7 @@ final class Chip3DModel {
                               : UIColor(red: 0.78, green: 0.91, blue: 0.87, alpha: 1)
         let floor = ModelEntity(mesh: .generateCylinder(height: 0.002, radius: 1.3),
                                 materials: [SimpleMaterial(color: floorColor, roughness: 0.95, isMetallic: false)])
-        floor.position.y = -0.001
+        floor.position = [demo.camera.at.x, -0.001, demo.camera.at.z]   // under the middle of the scene
         stage.addChild(floor)
 
         let sun = DirectionalLight()
@@ -359,7 +540,12 @@ final class Chip3DModel {
 
         do {
             let chip = try await Chip3DCache.entity(for: demo)
+            // Spin around the middle of the whole scene (Chip and any bench or bar), not the spot he stands on:
+            // the point the camera looks at, down on the floor.
+            let pivot = SIMD3<Float>(demo.camera.at.x, 0, demo.camera.at.z)
             let table = Entity()
+            table.position = pivot
+            chip.position = -pivot
             table.addChild(chip)
             stage.addChild(table)
             turntable = table

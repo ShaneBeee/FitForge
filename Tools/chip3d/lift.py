@@ -82,6 +82,21 @@ def orient_hand(d, Tf, Qf, side, long_t, thumb_t):
     R = frame(long_t, thumb_t) @ frame(long_b, ab).T @ d['world'][h][:3,:3]
     set_world_rot(Tf, Qf, d['par'], h, R)
 
+def roll_forearm(d, Tf, Qf, side, thumb_t, share=0.7):
+    """Turn the forearm about its own length toward where the thumb should point (the forearm turns with the
+    hand, as the real bones do), so the hand isn't left twisting against it."""
+    I, par, world = d['I'], d['par'], d['world']
+    b, h = I[side+'ForeArm'], I[side+'Hand']
+    W = fk(Tf, Qf, par); ax = unit(W[h][:3,3] - W[b][:3,3])
+    thumb_b = world[I[side+'HandIndex1']][:3,3] - world[I[side+'HandPinky1']][:3,3]
+    cur = W[b][:3,:3] @ world[b][:3,:3].T @ thumb_b
+    cur = cur - np.dot(cur, ax)*ax; tgt = np.asarray(thumb_t, float) - np.dot(thumb_t, ax)*ax
+    if np.linalg.norm(cur) < 1e-6 or np.linalg.norm(tgt) < 1e-6: return
+    cur, tgt = unit(cur), unit(tgt)
+    phi = np.arctan2(np.dot(np.cross(cur, tgt), ax), np.dot(cur, tgt))*share
+    K = np.array([[0,-ax[2],ax[1]],[ax[2],0,-ax[0]],[-ax[1],ax[0],0]]); R = np.eye(3) + np.sin(phi)*K + (1-np.cos(phi))*K@K
+    set_world_rot(Tf, Qf, par, b, R @ W[b][:3,:3])
+
 def forearm(d, Tf, Qf, side):
     W = fk(Tf, Qf, d['par']); return unit(W[d['I'][side+'Hand']][:3,3] - W[d['I'][side+'ForeArm']][:3,3])
 
@@ -99,6 +114,22 @@ def dumbbells(d, length=0.30, sides=('Left', 'Right')):
                         N=_DB['N'] @ Rr.T, UV=_DB['UV'], tex=_DB['tex'], texname='Dumbbell', joint=d['I'][side+'Hand']))
     return out
 
+CHAIRGLB = '/home/claude/assets/chair.glb'
+CHAIR_SEAT = 0.40          # seat-top height for Chip (his shin is about 0.34 m)
+def chair(x=0.0, z=0.0, yaw=0.0, seat=CHAIR_SEAT):
+    """The gym chair, standing on the floor, seat top at `seat`. Unturned, its front faces +z; yaw (degrees) turns
+    it about the vertical. (x, z) is the middle of the seat's front edge."""
+    G = load_glb(CHAIRGLB); V = G['V'].copy(); N = G['N'].copy()
+    V[:,1] -= V[:,1].min()
+    zmid = (V[:,2].min() + V[:,2].max())/2
+    front = V[V[:,2] > zmid]                                   # front half: the seat, not the backrest
+    top = front[:,1].max(); V *= seat/top
+    seatv = V[(V[:,1] > seat - 0.02) & (V[:,2] > zmid*seat/top)]
+    V[:,0] -= (V[:,0].max() + V[:,0].min())/2; V[:,2] -= seatv[:,2].max()
+    a = np.radians(yaw); R = np.array([[np.cos(a),0,np.sin(a)],[0,1,0],[-np.sin(a),0,np.cos(a)]])
+    V = V @ R.T + [x, 0, z]; N = N @ R.T
+    return dict(name='Chair', V=V, pvi=G['pvi'], N=N, UV=G['UV'], tex=G['tex'], texname='Chair')
+
 def bench(top_y, z_from, z_to, x=0.0, across=False, z=0.0):
     """The flat bench, pad running along z from z_from to z_to, pad top at top_y.
     across=True: pad runs along x instead (z_from..z_to are then x limits), centred at depth z."""
@@ -108,7 +139,9 @@ def bench(top_y, z_from, z_to, x=0.0, across=False, z=0.0):
     Rb = np.array([[0,0,-1],[0,1,0],[1,0,0.0]]) if along == 0 else np.eye(3)
     V = V @ Rb.T; N = FB['N'] @ Rb.T
     V *= top_y / V[:,1].max()
-    s = (z_to - z_from)/np.ptp(V[:,2]); V[:,2] = (V[:,2]-V[:,2].min())*s + z_from
+    # stretch so the padded top (not the frame and wheels under it) spans z_from..z_to
+    pad = V[:,1] > V[:,1].max() - 0.04*top_y/0.44
+    s = (z_to - z_from)/np.ptp(V[pad][:,2]); V[:,2] = (V[:,2] - V[pad][:,2].min())*s + z_from
     V[:,0] -= (V[:,0].max()+V[:,0].min())/2 - x
     if across:
         Ra = np.array([[0,0,1],[0,1,0],[-1,0,0.0]]); V = V @ Ra.T; N = N @ Ra.T; V[:,2] += z - x*0 - (V[:,2].max()+V[:,2].min())/2
@@ -129,6 +162,10 @@ def box(name, center, size, R=np.eye(3), rgb=(0.1, 0.1, 0.11), rough=0.7, metal=
 def world_extras(d, Tf, Qf, extras):
     W = fk(Tf, Qf, d['par']); out = []
     for e in extras:
+        if e.get('ji') is not None:
+            M = np.stack([W[j] @ np.linalg.inv(d['world'][j]) for j in range(len(W))])
+            Vh = np.c_[e['V'], np.ones(len(e['V']))]
+            out.append(np.einsum('vk,vkab,vb->va', e['jw'], M[e['ji']], Vh)[:,:3]); continue
         M = W[e['joint']] @ np.linalg.inv(d['world'][e['joint']]) if e.get('joint') is not None else np.eye(4)
         out.append((np.c_[e['V'], np.ones(len(e['V']))] @ M.T)[:,:3])
     return out
@@ -168,7 +205,60 @@ def view(d, T, Q, extras, frames, cams, out, W=260, H=300, fov=45):
             PP = [P]; TT = [d['pvi'].reshape(-1,3)]; CC = [vc]; n = len(P)
             for e, Vw in zip(extras, world_extras(d, T[f], Q[f], extras)):
                 PP.append(Vw); TT.append(e['pvi'].reshape(-1,3)+n); n += len(Vw)
-                CC.append(np.tile((110,112,118) if 'Dumbbell' in e['name'] else (60,62,66), (len(Vw),1)))
+                CC.append(np.tile(tuple(255*np.array(e['rgb'])) if e.get('rgb') is not None and 'Bar' not in e['name'] else (110,112,118) if 'Dumbbell' in e['name'] else (60,62,66), (len(Vw),1)))
             ims.append(render(np.vstack(PP), np.vstack(TT), np.vstack(CC).astype(float), np.array(e_), np.array(t_), W=W, H=H, fov=fov))
         rows.append(np.hstack(ims))
     Image.fromarray(np.vstack(rows)).save(out)
+
+def kettlebell(r=0.105, handle_r=0.075, tube=0.016, n=28):
+    """Bell centred at the origin, handle up (+y), handle's span along x. Returns V, faces, N."""
+    V = []; N = []; F = []
+    # bell: a sphere with its bottom cut flat
+    rows, cols = n//2, n
+    base = len(V)
+    for i in range(rows + 1):
+        th = np.pi*i/rows
+        for j in range(cols):
+            ph = 2*np.pi*j/cols
+            p = np.array([np.sin(th)*np.cos(ph), np.cos(th), np.sin(th)*np.sin(ph)])
+            q = p*r; nn = p.copy()
+            if q[1] < -0.8*r: q[1] = -0.8*r; nn = np.array([0, -1.0, 0])
+            V.append(q); N.append(nn)
+    for i in range(rows):
+        for j in range(cols):
+            a = base + i*cols + j; b = base + i*cols + (j+1) % cols; c = a + cols; e = b + cols
+            F += [(a, c, b), (b, c, e)]
+    # handle: most of a torus standing on top of the bell
+    base = len(V); cy = r*0.55 + handle_r*0.55
+    us, vs = 24, 12
+    for i in range(us + 1):
+        u = np.pi*(-0.15 + 1.3*i/us)                        # arch over the top, ends tucked into the bell
+        cc = np.array([np.cos(u)*handle_r, cy + np.sin(u)*handle_r*0.85, 0])
+        tang = unit(np.array([-np.sin(u)*handle_r, np.cos(u)*handle_r*0.85, 0]))
+        nrm1 = np.array([0, 0, 1.0]); nrm2 = np.cross(tang, nrm1)
+        for j in range(vs):
+            v = 2*np.pi*j/vs
+            dirv = np.cos(v)*nrm1 + np.sin(v)*nrm2
+            V.append(cc + dirv*tube); N.append(dirv)
+    for i in range(us):
+        for j in range(vs):
+            a = base + i*vs + j; b = base + i*vs + (j+1) % vs; c = a + vs; e = b + vs
+            F += [(a, b, c), (b, e, c)]
+    V = np.array(V); N = np.array(N); F = np.array(F)
+    # make every face wind outward
+    cen = V[F].mean(1); fn = np.cross(V[F[:,1]] - V[F[:,0]], V[F[:,2]] - V[F[:,0]])
+    flip = (fn*N[F].mean(1)).sum(1) < 0; F[flip] = F[flip][:, [0, 2, 1]]
+    return V, F, N, np.array([0, cy + handle_r*0.85, 0])     # also the top of the handle's arch (where the hands go)
+
+def flat_hand(d, Tf, Qf, side, long_t, palm_t):
+    """Hand open and flat: fingers straight along long_t, palm facing palm_t (e.g. down onto the floor)."""
+    I, par, world = d['I'], d['par'], d['world']
+    h = I[side+'Hand']
+    long_b = unit(world[I[side+'HandMiddle1']][:3,3] - world[h][:3,3])
+    n = unit(np.cross(world[I[side+'HandIndex1']][:3,3] - world[h][:3,3], world[I[side+'HandPinky1']][:3,3] - world[h][:3,3]))
+    palm_b = n if np.dot(n, [0, -1.0, 0]) > 0 else -n                 # in the A-pose the palms face down
+    R = frame(long_t, palm_t) @ frame(long_b, palm_b).T
+    set_world_rot(Tf, Qf, par, h, R @ world[h][:3,:3])
+    for nme, i in I.items():
+        if nme.startswith(side+'Hand') and nme != side+'Hand':
+            set_world_rot(Tf, Qf, par, i, R @ world[i][:3,:3])

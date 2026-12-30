@@ -22,9 +22,11 @@ sp = I['Spine2']
 W0 = fk(T[0], Q[0], par)
 R0 = W0[sp][:3,:3] @ world[sp][:3,:3].T            # chest's turn from bind at frame 0
 up0, fwd0, left0 = R0 @ [0,1.0,0], R0 @ [0,0,1.0], R0 @ [1.0,0,0]
-FWD = float(os.environ.get('FWD', '0.20')); DOWN = float(os.environ.get('DOWN', '0.06'))
+FWD = float(os.environ.get('FWD', '0.30')); DOWN = float(os.environ.get('DOWN', '0.06'))
+DBL = float(os.environ.get('DBL', '0.34')); K = DBL/0.30   # a heavier, bigger dumbbell than the curling ones
+HALF = DBL/2 - 0.03*K                               # hands cup the top head, a few cm in from its end
+FWD += 0.06*(K - 1)                                 # its bigger heads sit further out from his chest
 c0 = W0[sp][:3,3] + fwd0*FWD - up0*DOWN             # dumbbell centre in front of his sternum at frame 0
-DBL = 0.30; HALF = DBL/2 - 0.03                     # hands cup the top head, a few cm in from its end
 
 # palm normal of each hand at bind: from the knuckle line, pointing away from the back of the hand
 def palm_bind(side):
@@ -37,7 +39,7 @@ def fingers_bind(side):
 hands = {}
 for side, sx in (('Left', 1), ('Right', -1)):
     # wrist below and outside the top head; fingers up the side of the head, palm facing the dumbbell
-    wrist0 = c0 + up0*(HALF - 0.09) + left0*sx*0.085 + fwd0*0.01
+    wrist0 = c0 + up0*(HALF - 0.09) + left0*sx*(0.085 + 0.05*(K - 1)) + fwd0*0.01
     fingers_t = unit(up0*1.0 + fwd0*0.15 - left0*sx*0.25)
     palm_t = -left0*sx
     Rh0 = frame(fingers_t, palm_t) @ frame(fingers_bind(side), palm_bind(side)).T @ world[I[side+'Hand']][:3,:3]
@@ -92,3 +94,10 @@ def check(stride=2):
     print('dumbbell: closest to body %.3f m; deepest inside %.3f m (frame %s, %s)' % ((close,) + deep))
 if __name__ == '__main__':
     check()
+    if os.environ.get('VIEW'):
+        import lift
+        d['I'] = I; d['world'] = world
+        lo = int(np.argmin([fk(T[f], Q[f], par)[I['Hips']][1,3] for f in range(len(T))]))
+        lift.view(d, T, Q, [dumbbell], (0, lo), ([[1.6,1.3,2.5],[0,0.9,0.1]], [[2.6,1.1,0.2],[0,0.8,0.1]]), 'gob.png', W=260, H=300)
+    if os.environ.get('WRITE'):
+        rigio.write(os.environ['WRITE'], d, T, Q, [dumbbell]); print('written', len(T), 'frames')

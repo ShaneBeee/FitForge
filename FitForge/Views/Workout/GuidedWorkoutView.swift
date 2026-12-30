@@ -67,6 +67,12 @@ struct GuidedWorkoutView: View {
             UIApplication.shared.isIdleTimerDisabled = true
             engine.begin()
         }
+        // Load Chip's demos for this workout in the background, from the current exercise on, so each is ready
+        // before its exercise comes up (re-runs if an exercise is swapped).
+        .task(id: engine.plan.exercises.map(\.exercise.id)) {
+            let upcoming = engine.plan.exercises.dropFirst(min(engine.exerciseIndex, engine.plan.exercises.count))
+            await Chip3DCache.preload(upcoming.compactMap { Chip3DDemo.forExercise($0.exercise.id) })
+        }
         .onDisappear {
             UIApplication.shared.isIdleTimerDisabled = false
             engine.stopTimers()

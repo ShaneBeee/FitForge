@@ -41,9 +41,11 @@ else:
     if KIND == 'bulgarian':          # rear foot laces-down on the bench behind him
         BENCH_Y = 0.44; pr = feet['Right'][0]
         shift = np.array([0, float(os.environ.get('LIFT', '0.0')), (pr[2] - float(os.environ.get('HIP_BACK', '0.30'))) - Wb[I['Hips']][2,3]])
-        a = np.radians(160); Rx = np.array([[1,0,0],[0,np.cos(a),-np.sin(a)],[0,np.sin(a),np.cos(a)]])
-        rear = np.array([Wb[I['LeftUpLeg']][0,3], BENCH_Y + 0.075, pr[2] - float(os.environ.get('REAR', '0.72'))])
-        feet['Left'] = (rear, Rx @ world[I['LeftFoot']][:3,:3])
+        # foot turned so the toes point back along the pad (slightly down) with the laces on it, sole up
+        a = np.radians(float(os.environ.get('FLIP', '150'))); Rx = np.array([[1,0,0],[0,np.cos(a),-np.sin(a)],[0,np.sin(a),np.cos(a)]])
+        Rfoot_t = Rx @ world[I['LeftFoot']][:3,:3]    # the standing foot flipped over: sole up, laces down, toes back
+        rear = np.array([Wb[I['LeftUpLeg']][0,3], BENCH_Y + float(os.environ.get('ANKLE_UP', '0.062')), pr[2] - float(os.environ.get('REAR', '0.72'))])
+        feet['Left'] = (rear, Rfoot_t)
         props = [lift.bench(BENCH_Y, rear[2] - 0.95, rear[2] + 0.10, x=rear[0]*0.5)]
     T = np.repeat(T0[B:B+1], NF, 0); Q = np.repeat(Q0[B:B+1], NF, 0)
     for f in range(NF):
@@ -52,6 +54,10 @@ else:
             p, R = feet[side]
             lift.leg(d, T[f], Q[f], side, p, pole)
             set_world_rot(T[f], Q[f], par, I[side+'Foot'], R)
+            if KIND == 'bulgarian' and side == 'Left':
+                # toes straight in line with the foot (the kneel had them bent up), so the shoe lies flat on the pad
+                Rfoot = fk(T[f], Q[f], par)[I['LeftFoot']][:3,:3]
+                set_world_rot(T[f], Q[f], par, I['LeftToeBase'], Rfoot @ world[I['LeftFoot']][:3,:3].T @ world[I['LeftToeBase']][:3,:3])
     for f in range(1, len(Q)):
         fl = (Q[f]*Q[f-1]).sum(1) < 0; Q[f][fl] *= -1
 
