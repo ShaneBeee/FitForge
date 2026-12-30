@@ -104,6 +104,11 @@ final class WorkoutManager: NSObject, HKWorkoutSessionDelegate, HKLiveWorkoutBui
     }
 
     /// Sends a button press to the iPhone, which runs the workout.
+    /// Corrects the reps of the set just finished (on the phone, which sends the new state back).
+    func sendReps(_ reps: Int) {
+        send(.setReps(reps))
+    }
+
     func sendCommand(_ command: WatchCommand) {
         WKInterfaceDevice.current().play(.click)
         send(.command(command))
@@ -166,7 +171,7 @@ final class WorkoutManager: NSObject, HKWorkoutSessionDelegate, HKLiveWorkoutBui
         case .state(let state): receive(state)
         case .end: end(discard: false)
         case .discard: end(discard: true)
-        case .started, .metrics, .stopped, .command: break   // only sent watch → phone
+        case .started, .metrics, .stopped, .command, .setReps: break   // only sent watch → phone
         }
     }
 

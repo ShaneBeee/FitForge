@@ -52,6 +52,79 @@ private struct LiveWorkoutView: View {
     }
 }
 
+// MARK: - Reps for the set just finished
+
+/// During rest: the reps logged for the last set, changed with − / + or the Digital Crown.
+/// Shows the new number straight away and sends it to the phone a moment after you stop turning.
+private struct RepsRow: View {
+    @Environment(WorkoutManager.self) private var workout
+    let phoneReps: Int
+    @State private var pending: Int?
+    @State private var crown: Double = 0
+    @State private var sendTask: Task<Void, Never>?
+
+    private var shown: Int { pending ?? phoneReps }
+
+    var body: some View {
+        HStack(spacing: 6) {
+            step("minus", by: -1).disabled(shown <= 0)
+            VStack(spacing: 0) {
+                Text("\(shown)")
+                    .font(.title3.weight(.bold).monospacedDigit())
+                    .contentTransition(.numericText())
+                Text(shown == 1 ? "rep" : "reps")
+                    .font(.caption2)
+                    .foregroundStyle(.secondary)
+            }
+            .frame(maxWidth: .infinity)
+            step("plus", by: 1).disabled(shown >= 999)
+        }
+        .focusable()
+        .digitalCrownRotation($crown, from: 0, through: 999, by: 1, sensitivity: .low,
+                              isContinuous: false, isHapticFeedbackEnabled: true)
+        .onAppear { crown = Double(phoneReps) }
+        .onChange(of: crown) { _, value in
+            let reps = Int(value.rounded())
+            if reps != shown { set(reps) }
+        }
+        .onChange(of: phoneReps) { _, value in
+            // The phone caught up (or changed it itself): show its number again.
+            if pending == nil || pending == value { pending = nil; crown = Double(value) }
+        }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("Reps for the last set")
+        .accessibilityValue("\(shown)")
+        .accessibilityAdjustableAction { direction in
+            switch direction {
+            case .increment: set(shown + 1)
+            case .decrement: set(shown - 1)
+            @unknown default: break
+            }
+        }
+    }
+
+    private func step(_ symbol: String, by delta: Int) -> some View {
+        Button { set(shown + delta) } label: {
+            Image(systemName: symbol).font(.caption.weight(.bold)).frame(width: 30, height: 26)
+        }
+        .buttonStyle(.bordered)
+        .buttonBorderShape(.circle)
+    }
+
+    private func set(_ reps: Int) {
+        let reps = min(max(0, reps), 999)
+        guard reps != shown else { return }
+        pending = reps
+        crown = Double(reps)
+        sendTask?.cancel()
+        sendTask = Task { @MainActor in
+            try? await Task.sleep(for: .milliseconds(400))
+            guard !Task.isCancelled else { return }
+            workout.sendReps(reps)
+        }
+    }
+}
+
 // MARK: - Controls (main page)
 
 private struct ControlsPage: View {
@@ -72,6 +145,7 @@ private struct ControlsPage: View {
                             .foregroundStyle(.secondary)
                     }
                     .font(.caption2.weight(.semibold).monospacedDigit())
+                    .padding(.trailing, 14)   // clear of the page dots on the right edge
 
                     Text(restUp ? "Rest's up" : state.title)
                         .font(.headline)
@@ -90,6 +164,10 @@ private struct ControlsPage: View {
                     Spacer(minLength: 2)
 
                     timer(state, timerOver: timerOver)
+
+                    if state.phase == .resting, let reps = state.lastReps {
+                        RepsRow(phoneReps: reps)
+                    }
 
                     Spacer(minLength: 2)
 
@@ -122,8 +200,9 @@ private struct ControlsPage: View {
                 .font(.system(size: 34, weight: .bold, design: .rounded).monospacedDigit())
                 .foregroundStyle(.secondary)
         } else if let start = state.timerStart, let end = state.timerEnd, start < end, !timerOver {
+            // A little smaller while the reps row is showing, so everything still fits on small watches.
             Text(timerInterval: start...end, countsDown: true)
-                .font(.system(size: 34, weight: .bold, design: .rounded).monospacedDigit())
+                .font(.system(size: state.lastReps == nil ? 34 : 28, weight: .bold, design: .rounded).monospacedDigit())
                 .foregroundStyle(state.phase == .resting ? WatchTheme.blue : .primary)
         } else if state.phase == .working {
             Text("GO")
@@ -182,42 +261,51 @@ private struct MetricsPage: View {
 private struct MoreOptionsPage: View {
     @Environment(WorkoutManager.self) private var workout
 
+    // No ScrollView: a page that scrolls turns its page dot into a long scroll bar. Everything fits on one
+    // screen instead, dropping the "end from your iPhone" note on small watches when three buttons are showing.
     var body: some View {
+        ViewThatFits(in: .vertical) {
+            options(withNote: true)
+            options(withNote: false)
+        }
+        .frame(maxHeight: .infinity)
+    }
+
+    private func options(withNote: Bool) -> some View {
         let state = workout.phoneState
-
-        ScrollView {
-            VStack(spacing: 8) {
-                if state?.phase == .resting {
-                    HStack(spacing: 8) {
-                        Button("−15s") { workout.sendCommand(.removeRest) }
-                        Button("+15s") { workout.sendCommand(.addRest) }
-                    }
+        return VStack(spacing: 8) {
+            if state?.phase == .resting {
+                HStack(spacing: 8) {
+                    Button("−15s") { workout.sendCommand(.removeRest) }
+                    Button("+15s") { workout.sendCommand(.addRest) }
                 }
+            }
 
-                if state?.phase == .ready || state?.phase == .working {
-                    Button {
-                        workout.sendCommand(.skipSet)
-                    } label: {
-                        Label("Skip set", systemImage: "forward")
-                            .frame(maxWidth: .infinity)
-                    }
-                    Button {
-                        workout.sendCommand(.skipExercise)
-                    } label: {
-                        Label("Skip exercise", systemImage: "forward.end")
-                            .frame(maxWidth: .infinity)
-                    }
-                }
-
+            if state?.phase == .ready || state?.phase == .working {
                 Button {
-                    workout.sendCommand(.togglePause)
+                    workout.sendCommand(.skipSet)
                 } label: {
-                    Label(state?.isPaused == true ? "Resume" : "Pause",
-                          systemImage: state?.isPaused == true ? "play.fill" : "pause.fill")
+                    Label("Skip set", systemImage: "forward")
                         .frame(maxWidth: .infinity)
                 }
-                .tint(WatchTheme.blue)
+                Button {
+                    workout.sendCommand(.skipExercise)
+                } label: {
+                    Label("Skip exercise", systemImage: "forward.end")
+                        .frame(maxWidth: .infinity)
+                }
+            }
 
+            Button {
+                workout.sendCommand(.togglePause)
+            } label: {
+                Label(state?.isPaused == true ? "Resume" : "Pause",
+                      systemImage: state?.isPaused == true ? "play.fill" : "pause.fill")
+                    .frame(maxWidth: .infinity)
+            }
+            .tint(WatchTheme.blue)
+
+            if withNote {
                 Text("End the workout from your iPhone.")
                     .font(.caption2)
                     .foregroundStyle(.secondary)
@@ -225,6 +313,7 @@ private struct MoreOptionsPage: View {
                     .padding(.top, 4)
             }
         }
+        .padding(.trailing, 10)   // clear of the page dots
     }
 }
 

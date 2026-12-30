@@ -27,6 +27,8 @@ final class WatchWorkoutLink: NSObject, WCSessionDelegate {
 
     /// Called when a button is pressed on the Watch.
     @ObservationIgnored var onCommand: ((WatchCommand) -> Void)?
+    /// Called when the reps of the set just finished are corrected on the Watch.
+    @ObservationIgnored var onSetReps: ((Int) -> Void)?
     /// Called when the Watch's workout first connects, so the current state can be sent right away.
     @ObservationIgnored var onConnect: (() -> Void)?
 
@@ -133,6 +135,8 @@ final class WatchWorkoutLink: NSObject, WCSessionDelegate {
             activeCalories = max(activeCalories, calories)
         case .command(let command):
             onCommand?(command)
+        case .setReps(let reps):
+            onSetReps?(reps)
         case .stopped:
             isConnected = false
         case .state, .end, .discard:

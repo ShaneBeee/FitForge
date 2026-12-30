@@ -21,6 +21,9 @@ nonisolated struct WatchWorkoutState: Codable, Sendable, Equatable {
     var totalSets: Int
     /// What the main button says, e.g. "Start set 2", "Done", "Skip rest".
     var primaryLabel: String
+    /// During rest after a rep set: the reps logged for that set, which can be corrected from the Watch.
+    /// nil otherwise (or from an older phone app).
+    var lastReps: Int? = nil
 }
 
 /// Buttons pressed on the Watch, handled by the iPhone's workout engine.
@@ -46,6 +49,8 @@ nonisolated enum WatchMessage: Codable, Sendable {
     case stopped
     /// Watch → phone: a button was pressed on the Watch.
     case command(WatchCommand)
+    /// Watch → phone: correct the reps of the set just finished.
+    case setReps(Int)
     /// Phone → watch: the current state of the workout.
     case state(WatchWorkoutState)
     /// Phone → watch: finish and save the workout.

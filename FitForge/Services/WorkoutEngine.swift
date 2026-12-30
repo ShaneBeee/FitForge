@@ -144,6 +144,7 @@ final class WorkoutEngine: Identifiable {
         // Launch FitForge on the Apple Watch for live heart rate and calories (if there is one),
         // and let its buttons control this workout.
         watch.onCommand = { [weak self] command in self?.handleWatchCommand(command) }
+        watch.onSetReps = { [weak self] reps in self?.setRepsForLastSet(reps) }
         watch.onConnect = { [weak self] in self?.sendWatchState() }
         watch.startWatchWorkout()
     }
@@ -172,6 +173,9 @@ final class WorkoutEngine: Identifiable {
     /// The user tapped Done, or a timed set ran out.
     func completeSet() {
         guard phase == .working, let current else { return }
+        // Start and Done are the same button (on the phone and the Watch), so a double tap on Start would end
+        // the set at once. Ignore a Done in the first moment after Start.
+        if let started = setStartedAt, Date.now.timeIntervalSince(started) < Self.doubleTapGuard { return }
 
         let log = makeLog(for: current)
         if current.exercise.measure == .time {
@@ -226,8 +230,13 @@ final class WorkoutEngine: Identifiable {
         enterReady()
     }
 
+    /// How long after Start (or the start of rest) the same button is ignored, so a double tap can't skip ahead.
+    static let doubleTapGuard: TimeInterval = 1.5
+
     func skipRest() {
         guard phase == .resting else { return }
+        // Same for Done then Skip rest: ignore a Skip rest in the first moment of the rest.
+        if let ends = phaseEndsAt, Date.now.timeIntervalSince(ends.addingTimeInterval(-phaseDuration)) < Self.doubleTapGuard { return }
         enterReady()
     }
 
@@ -257,6 +266,7 @@ final class WorkoutEngine: Identifiable {
         guard !log.wasSkipped, log.actualReps != nil else { return }
         log.actualReps = min(max(0, reps), 999)
         try? context.save()
+        sendWatchState()   // the Watch shows the same number, whichever side changed it
     }
 
     func togglePause() {
@@ -482,7 +492,8 @@ final class WorkoutEngine: Identifiable {
             pausedRemaining: live.pausedRemaining,
             setsDone: live.setsDone,
             totalSets: live.totalSets,
-            primaryLabel: isPaused ? "Resume" : primaryLabel
+            primaryLabel: isPaused ? "Resume" : primaryLabel,
+            lastReps: phase == .resting ? lastRepsLog?.actualReps : nil
         )
     }
 
