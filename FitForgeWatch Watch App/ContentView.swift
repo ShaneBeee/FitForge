@@ -43,53 +43,48 @@ private struct IdleView: View {
 /// During a workout: swipe up/down between controls, heart rate, and more options.
 private struct LiveWorkoutView: View {
     var body: some View {
-        TabView {
-            ControlsPage()
-            MetricsPage()
-            MoreOptionsPage()
+        // In a NavigationStack so a page can put items in the top bar, on the clock's line.
+        NavigationStack {
+            TabView {
+                ControlsPage()
+                MetricsPage()
+                MoreOptionsPage()
+            }
+            .tabViewStyle(.verticalPage)
         }
-        .tabViewStyle(.verticalPage)
     }
 }
 
 // MARK: - Reps for the set just finished
 
-/// During rest: the reps logged for the last set, changed with − / + or the Digital Crown.
-/// Shows the new number straight away and sends it to the phone a moment after you stop turning.
+/// During rest: the reps logged for the last set, changed with − / +. (The Digital Crown is left alone, so it
+/// still moves between pages.) Shows the new number straight away and sends it to the phone a moment after the
+/// last tap.
 private struct RepsRow: View {
     @Environment(WorkoutManager.self) private var workout
     let phoneReps: Int
     @State private var pending: Int?
-    @State private var crown: Double = 0
     @State private var sendTask: Task<Void, Never>?
 
     private var shown: Int { pending ?? phoneReps }
 
     var body: some View {
-        HStack(spacing: 6) {
+        HStack(spacing: 4) {
             step("minus", by: -1).disabled(shown <= 0)
-            VStack(spacing: 0) {
+            VStack(spacing: -2) {
                 Text("\(shown)")
-                    .font(.title3.weight(.bold).monospacedDigit())
+                    .font(.headline.monospacedDigit())
                     .contentTransition(.numericText())
                 Text(shown == 1 ? "rep" : "reps")
-                    .font(.caption2)
+                    .font(.system(size: 10))
                     .foregroundStyle(.secondary)
             }
-            .frame(maxWidth: .infinity)
+            .frame(minWidth: 26)
             step("plus", by: 1).disabled(shown >= 999)
-        }
-        .focusable()
-        .digitalCrownRotation($crown, from: 0, through: 999, by: 1, sensitivity: .low,
-                              isContinuous: false, isHapticFeedbackEnabled: true)
-        .onAppear { crown = Double(phoneReps) }
-        .onChange(of: crown) { _, value in
-            let reps = Int(value.rounded())
-            if reps != shown { set(reps) }
         }
         .onChange(of: phoneReps) { _, value in
             // The phone caught up (or changed it itself): show its number again.
-            if pending == nil || pending == value { pending = nil; crown = Double(value) }
+            if pending == nil || pending == value { pending = nil }
         }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("Reps for the last set")
@@ -105,17 +100,19 @@ private struct RepsRow: View {
 
     private func step(_ symbol: String, by delta: Int) -> some View {
         Button { set(shown + delta) } label: {
-            Image(systemName: symbol).font(.caption.weight(.bold)).frame(width: 30, height: 26)
+            Image(systemName: symbol)
+                .font(.system(size: 12, weight: .bold))
+                .frame(width: 28, height: 28)
+                .background(Circle().fill(Color.gray.opacity(0.3)))
+                .contentShape(Circle())
         }
-        .buttonStyle(.bordered)
-        .buttonBorderShape(.circle)
+        .buttonStyle(.plain)
     }
 
     private func set(_ reps: Int) {
         let reps = min(max(0, reps), 999)
         guard reps != shown else { return }
         pending = reps
-        crown = Double(reps)
         sendTask?.cancel()
         sendTask = Task { @MainActor in
             try? await Task.sleep(for: .milliseconds(400))
@@ -129,6 +126,8 @@ private struct RepsRow: View {
 
 private struct ControlsPage: View {
     @Environment(WorkoutManager.self) private var workout
+    /// How far the heart rate and set count are lifted in the top bar (negative is up).
+    static let topBarLift: CGFloat = -6
 
     var body: some View {
         if let state = workout.phoneState {
@@ -137,16 +136,6 @@ private struct ControlsPage: View {
                 let restUp = state.phase == .resting && timerOver && !state.isPaused
 
                 VStack(alignment: .leading, spacing: 4) {
-                    HStack {
-                        Label(workout.heartRate.map { "\(Int($0))" } ?? "--", systemImage: "heart.fill")
-                            .foregroundStyle(WatchTheme.green)
-                        Spacer()
-                        Text("\(state.setsDone)/\(state.totalSets)")
-                            .foregroundStyle(.secondary)
-                    }
-                    .font(.caption2.weight(.semibold).monospacedDigit())
-                    .padding(.trailing, 14)   // clear of the page dots on the right edge
-
                     Text(restUp ? "Rest's up" : state.title)
                         .font(.headline)
                         .lineLimit(2)
@@ -163,10 +152,15 @@ private struct ControlsPage: View {
 
                     Spacer(minLength: 2)
 
-                    timer(state, timerOver: timerOver)
-
                     if state.phase == .resting, let reps = state.lastReps {
-                        RepsRow(phoneReps: reps)
+                        // Timer and reps share one row, so the screen isn't squeezed.
+                        HStack(alignment: .center, spacing: 4) {
+                            timer(state, timerOver: timerOver)
+                            Spacer(minLength: 2)
+                            RepsRow(phoneReps: reps)
+                        }
+                    } else {
+                        timer(state, timerOver: timerOver)
                     }
 
                     Spacer(minLength: 2)
@@ -181,7 +175,23 @@ private struct ControlsPage: View {
                     .buttonStyle(.borderedProminent)
                     .tint(restUp || state.phase == .ready ? WatchTheme.green : WatchTheme.blue)
                 }
-                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
+                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)   // pinned under the clock; spare room goes above the button
+            }
+            // Heart rate and sets done sit in the top bar, on the same line as the clock: ♥ 104   0/15   6:36
+            .toolbar {
+                ToolbarItem(placement: .topBarLeading) {
+                    HStack(spacing: 10) {
+                        Label(workout.heartRate.map { "\(Int($0))" } ?? "--", systemImage: "heart.fill")
+                            .foregroundStyle(WatchTheme.green)
+                        Text("\(state.setsDone)/\(state.totalSets)")
+                            .foregroundStyle(.secondary)
+                    }
+                    .font(.caption.weight(.semibold).monospacedDigit())
+                    .labelStyle(.titleAndIcon)
+                    .fixedSize()
+                    // watchOS centres top-bar items in a band taller than the clock; lift them level with the time.
+                    .offset(y: Self.topBarLift)
+                }
             }
         } else {
             VStack(spacing: 8) {
@@ -202,7 +212,7 @@ private struct ControlsPage: View {
         } else if let start = state.timerStart, let end = state.timerEnd, start < end, !timerOver {
             // A little smaller while the reps row is showing, so everything still fits on small watches.
             Text(timerInterval: start...end, countsDown: true)
-                .font(.system(size: state.lastReps == nil ? 34 : 28, weight: .bold, design: .rounded).monospacedDigit())
+                .font(.system(size: state.lastReps == nil ? 34 : 30, weight: .bold, design: .rounded).monospacedDigit())
                 .foregroundStyle(state.phase == .resting ? WatchTheme.blue : .primary)
         } else if state.phase == .working {
             Text("GO")

@@ -200,6 +200,9 @@ final class WorkoutManager: NSObject, HKWorkoutSessionDelegate, HKLiveWorkoutBui
     }
 
     /// Taps the wrist the moment rest (or a timed set) runs out, even before the phone says so.
+    /// How many seconds before the end of rest (or a timed set) the wrist ticks start.
+    static let countdownTicks = 5
+
     private func scheduleRestAlert(for state: WatchWorkoutState) {
         restAlertTask?.cancel()
         guard !state.isPaused,
@@ -208,7 +211,16 @@ final class WorkoutManager: NSObject, HKWorkoutSessionDelegate, HKLiveWorkoutBui
         else { return }
 
         restAlertTask = Task { [weak self] in
-            try? await Task.sleep(for: .seconds(end.timeIntervalSinceNow))
+            // A light tick at 5, 4, 3, 2 and 1 seconds left, then the stronger tap at zero. Any new state from the
+            // phone (±15 s, pause, skip) cancels this and schedules again from the new end time.
+            for secondsLeft in stride(from: Self.countdownTicks, through: 1, by: -1) {
+                let at = end.addingTimeInterval(-Double(secondsLeft))
+                guard at > .now else { continue }   // already past this tick (e.g. 15 s were removed late)
+                try? await Task.sleep(for: .seconds(at.timeIntervalSinceNow))
+                guard !Task.isCancelled, let self, self.phoneState?.timerEnd == end else { return }
+                WKInterfaceDevice.current().play(.click)
+            }
+            try? await Task.sleep(for: .seconds(max(0, end.timeIntervalSinceNow)))
             guard !Task.isCancelled, let self, self.phoneState?.timerEnd == end else { return }
             self.alertedTimerEnd = end
             WKInterfaceDevice.current().play(.notification)
